@@ -11,18 +11,35 @@
   "parserOptions": {
     "project": "./tsconfig.json"
   },
-  "plugins": ["@typescript-eslint", "tailwindcss", "import"],
+  "plugins": [
+    "@typescript-eslint",
+    "tailwindcss",
+    "import"
+  ],
   "rules": {
     "@typescript-eslint/no-unused-vars": [
       "warn",
-      { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
     ],
     "@typescript-eslint/no-explicit-any": "warn",
     "@typescript-eslint/consistent-type-imports": [
       "error",
-      { "prefer": "type-imports", "fixStyle": "inline-type-imports" }
+      {
+        "prefer": "type-imports",
+        "fixStyle": "inline-type-imports"
+      }
     ],
-    "import/no-unresolved": ["error", { "ignore": ["^geist"] }],
+    "import/no-unresolved": [
+      "error",
+      {
+        "ignore": [
+          "^geist"
+        ]
+      }
+    ],
     "import/order": [
       "error",
       {
@@ -30,7 +47,10 @@
           "builtin",
           "external",
           "internal",
-          ["parent", "sibling"],
+          [
+            "parent",
+            "sibling"
+          ],
           "index",
           "object",
           "type"
@@ -57,6 +77,13 @@
         "project": "./tsconfig.json"
       }
     },
-    "import/ignore": ["geist/font"]
-  }
+    "import/ignore": [
+      "geist/font"
+    ]
+  },
+  "ignorePatterns": [
+    "next-env.d.ts",
+    "backend/",
+    "n8n-workflows/"
+  ]
 }

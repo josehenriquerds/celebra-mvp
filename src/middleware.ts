@@ -11,6 +11,7 @@ const PUBLIC_API_PREFIXES = [
   '/api/guest-portal',
   '/api/vendor-partners/public',
   '/api/vendors/apply',
+  '/api/health',
 ]
 
 function isPublicApi(pathname: string) {
@@ -41,8 +42,9 @@ export async function middleware(req: NextRequest) {
 
   const matchPage = pathname.match(EVENT_PAGE_REGEX)
   const matchApi = pathname.match(EVENT_API_REGEX)
+  const isAdminPage = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
 
-  if (!matchPage && !isApi) {
+  if (!matchPage && !isApi && !isAdminPage) {
     return NextResponse.next()
   }
 
@@ -70,8 +72,8 @@ export async function middleware(req: NextRequest) {
     ? (token.roles as Array<{ eventId: string }>).map((role) => role.eventId)
     : []
 
-  // Criação de evento: basta estar logado
-  if (pathname === '/events/new') {
+  // Criação de evento e painel da plataforma: basta estar logado (as APIs do painel exigem admin)
+  if (pathname === '/events/new' || isAdminPage) {
     return NextResponse.next()
   }
 
@@ -117,5 +119,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/events/:path*', '/api/:path*'],
+  matcher: ['/events/:path*', '/api/:path*', '/dashboard/:path*'],
 }

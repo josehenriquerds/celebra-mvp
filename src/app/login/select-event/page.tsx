@@ -88,7 +88,7 @@ function SelectEventPageContent() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-csrf-token': csrfToken,
+          'x-csrf-token': (await getCsrfToken()) ?? csrfToken,
         },
         credentials: 'include',
         body: JSON.stringify({ eventId }),

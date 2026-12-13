@@ -1,23 +1,20 @@
 'use client'
 
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import Link from 'next/link'
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+import type { EventNavItem } from '@/components/navigation/event-nav'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import type { ElementType } from 'react'
-
-export type SidebarNavItem = {
-  name: string
-  icon: ElementType
-}
 
 interface SidebarItemProps {
-  item: SidebarNavItem
+  item: EventNavItem
   href: string
   active: boolean
   collapsed: boolean
-  gradientClass: string
-  glowClass: string
+  badge?: number
+  onNavigate?: () => void
+  /** layoutId compartilhado do indicador ativo (um por instância de menu) */
+  indicatorId?: string
 }
 
 export default function SidebarItem({
@@ -25,70 +22,70 @@ export default function SidebarItem({
   href,
   active,
   collapsed,
-  gradientClass,
-  glowClass,
+  badge,
+  onNavigate,
+  indicatorId = 'sidebar-active',
 }: SidebarItemProps) {
   const Icon = item.icon
+  const reduceMotion = useReducedMotion()
+  const showBadge = typeof badge === 'number' && badge > 0
 
   const link = (
     <Link
       href={href}
+      onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
+      aria-label={collapsed ? item.name : undefined}
       className={cn(
-        'group relative flex items-center gap-2 rounded-2xl px-5 py-1.5 text-sm font-medium transition-all duration-150',
-        active ? 'text-white' : 'text-foreground/70 hover:text-foreground'
+        'group relative flex h-10 items-center gap-3 rounded-xl text-sm font-medium outline-none',
+        'transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring',
+        collapsed ? 'justify-center px-0' : 'px-3',
+        active ? 'text-primary' : 'text-foreground/65 hover:bg-foreground/[0.04] hover:text-foreground'
       )}
     >
-      <AnimatePresence>
-        {active && (
-          <motion.span
-            layoutId="sb-pill"
-            className={cn(
-              'absolute inset-0 rounded-2xl bg-gradient-to-r',
-              gradientClass,
-              glowClass,
-              'ring-1 ring-white/50'
-            )}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 6 }}
-            transition={{ type: 'spring', stiffness: 560, damping: 32 }}
-          />
-        )}
-      </AnimatePresence>
-
-      <motion.div
-        whileHover={{ scale: 1.07, rotate: active ? 0 : 2 }}
-        whileTap={{ scale: 0.98 }}
-        transition={{ type: 'spring', stiffness: 520, damping: 20 }}
-        className="relative z-10 shrink-0"
-      >
-        <span
-          className={cn(
-            'inline-grid size-10 place-items-center rounded-2xl transition-colors duration-150',
-            active
-              ? 'bg-white/15 text-white ring-1 ring-white/60'
-              : 'bg-[#fcb8d8] text-[#fff] ring-1 ring-white/70 group-hover:bg-[#ffdced] group-hover:text-[#ff2f78]'
-          )}
+      {active && (
+        <motion.span
+          layoutId={indicatorId}
+          aria-hidden
+          className="absolute inset-0 rounded-xl bg-primary/10 ring-1 ring-primary/15"
+          transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 38 }}
         >
-          <Icon className="size-[22px]" />
-        </span>
-      </motion.div>
+          <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-primary" />
+        </motion.span>
+      )}
 
-      <AnimatePresence initial={false}>
-        {!collapsed && (
-          <motion.span
-            key="label"
-            className="relative z-10 truncate text-sm"
-            initial={{ opacity: 0, x: -8 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -8 }}
-            transition={{ duration: 0.12, ease: 'easeOut' }}
-          >
-            {item.name}
-          </motion.span>
+      <span className="relative z-10 grid size-5 shrink-0 place-items-center">
+        <Icon
+          className={cn(
+            'size-[18px] transition-transform duration-200 ease-smooth',
+            'group-hover:-translate-y-px group-hover:scale-110 group-active:scale-95 motion-reduce:transform-none'
+          )}
+          strokeWidth={active ? 2.2 : 1.9}
+        />
+        {showBadge && collapsed && (
+          <span className="absolute -right-1.5 -top-1 size-2 rounded-full bg-primary ring-2 ring-background" />
         )}
-      </AnimatePresence>
+      </span>
+
+      {!collapsed && (
+        <>
+          <span className="relative z-10 min-w-0 flex-1 truncate">{item.name}</span>
+          {showBadge && (
+            <motion.span
+              key={badge}
+              initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 600, damping: 24 }}
+              className={cn(
+                'relative z-10 min-w-5 rounded-full px-1.5 text-center text-[11px] font-semibold leading-5 tabular-nums',
+                active ? 'bg-primary text-primary-foreground' : 'bg-foreground/[0.07] text-foreground/70'
+              )}
+            >
+              {badge > 99 ? '99+' : badge}
+            </motion.span>
+          )}
+        </>
+      )}
     </Link>
   )
 
@@ -97,8 +94,9 @@ export default function SidebarItem({
       {collapsed ? (
         <Tooltip>
           <TooltipTrigger asChild>{link}</TooltipTrigger>
-          <TooltipContent side="right" className="bg-foreground text-background">
+          <TooltipContent side="right" sideOffset={10} className="flex items-center gap-2">
             {item.name}
+            {showBadge && <span className="text-xs opacity-70">· {badge}</span>}
           </TooltipContent>
         </Tooltip>
       ) : (
@@ -107,4 +105,3 @@ export default function SidebarItem({
     </li>
   )
 }
-

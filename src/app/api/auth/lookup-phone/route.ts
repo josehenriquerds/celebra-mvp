@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { ZodError } from 'zod'
-import { prisma } from '@/lib/prisma'
-import { logger } from '@/lib/logger'
+import { assertCsrf, CsrfError } from '@/lib/auth/csrf'
 import { isErrorInstance } from '@/lib/errors'
+import { logger } from '@/lib/logger'
 import { normalizePhone, formatDisplayPhone } from '@/lib/phone'
+import { prisma } from '@/lib/prisma'
 import { assertWithinRateLimit, RateLimitError } from '@/lib/rate-limit'
 import { phoneInputSchema } from '@/schemas/auth'
-import { assertCsrf, CsrfError } from '@/lib/auth/csrf'
 
 function getClientIp(req: NextRequest) {
   return (

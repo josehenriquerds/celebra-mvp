@@ -38,12 +38,17 @@
 - **Contatos por anfitrião:** o telefone não é mais único no sistema; cada inclusão de convidado cria o próprio contato, então um anfitrião não vê dados que outro registrou.
 - **Teste ponta a ponta:** cadastro, criação de evento, convidados, convite, RSVP no celular, check-in manual, edição do evento e remoção de convidado foram exercitados pela interface (Playwright) sem erros de console nem respostas 4xx/5xx inesperadas.
 
+### Produção
+
+O checklist de deploy (variáveis, banco, segurança, LGPD, observabilidade e o que ainda falta) está em [`docs/PRODUCAO.md`](docs/PRODUCAO.md). `GET /api/health` serve de health check.
+
 ### Lacunas conhecidas
+
+- **Esqueci minha senha** não existe (precisa de provedor de e-mail).
 
 - **Equipe do evento:** não há tela/API para convidar co-anfitriões nem papéis aplicados além de OWNER/ADMIN em edição do evento e preferências (`/api/events/:id/users`, `/api/roles` não existem).
 - **Serviços sem API:** `src/services/` ainda chama endpoints inexistentes (checklist, notificações, templates, logística/locais, categorias/contribuições/agradecimentos de presentes, auditoria, backup, layout do planner de mesas). As telas principais não dependem deles; ao ligar qualquer um, crie a rota antes.
 - **Excluir evento** não existe.
-- **Páginas legadas** fora de `/events/:id` (`/convidados`, `/mensagens`, `/presentes`, `/configuracoes`, `/dashboard-example`) não fazem parte do fluxo atual.
 - **Tipagem:** `npx tsc --noEmit` ainda acusa ~240 erros antigos (tipos de `src/types/api.ts` que não batem com as rotas); o build ignora erros de tipo.
 
 ### Rodando localmente

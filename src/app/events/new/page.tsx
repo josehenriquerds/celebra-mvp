@@ -55,7 +55,7 @@ export default function NewEventPage() {
 
       const res = await fetch('/api/events', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrfToken ?? '' },
+        headers: { 'Content-Type': 'application/json', 'x-csrf-token': (await getCsrfToken()) ?? csrfToken ?? '' },
         credentials: 'include',
         body: JSON.stringify({
           title,

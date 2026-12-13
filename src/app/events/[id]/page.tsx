@@ -113,15 +113,15 @@ export default function EventDashboard() {
                 </div>
               </div>
             </div>
-            <Card className="rounded-2xl border-none bg-rose-200 shadow-elevation-2">
+            <Card className="rounded-2xl border-none bg-gradient-to-br from-primary to-[hsl(355_38%_30%)] shadow-elevation-2">
               {' '}
               <CardContent className="flex items-center justify-between p-6">
                 {' '}
                 <div>
                   {' '}
-                  <p className="text-md text-peach-50">Que bom te ver novamente</p>{' '}
-                  <h2 className="text-4xl font-bold text-rose-50">Olá, {firstHost}</h2>{' '}
-                  <p className="mt-1 text-sm text-sky-50">
+                  <p className="text-sm text-white/80">Que bom te ver novamente</p>{' '}
+                  <h2 className="text-3xl font-bold text-white md:text-4xl">Olá, {firstHost}</h2>{' '}
+                  <p className="mt-1 text-sm text-white/85">
                     {' '}
                     {data.title} — {formatDate(data.dateTime, 'long')} às{' '}
                     {formatTime(data.dateTime)} • {data.venueName}{' '}
@@ -131,7 +131,7 @@ export default function EventDashboard() {
               </CardContent>{' '}
             </Card>
             {/* FAIXA DE CARDS MENORES (estilo “Jams & Preserves”) */}
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 2xl:grid-cols-4">
               {[
                 { k: 'Convidados', v: `${data.stats.totalGuests}`, tint: 'mint' },
                 { k: 'Confirmados', v: `${data.rsvps.sim}`, tint: 'sky' },

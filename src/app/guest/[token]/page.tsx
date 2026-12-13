@@ -604,7 +604,12 @@ export default function GuestPortalPage() {
             <CardTitle className="flex items-center gap-2 text-lg">
               <Shield className="size-5 text-[#863f44]" /> Privacidade
             </CardTitle>
-            <CardDescription>Seus dados, suas regras (LGPD).</CardDescription>
+            <CardDescription>
+              Seus dados, suas regras (LGPD).{' '}
+              <a href="/privacidade" target="_blank" rel="noreferrer" className="underline">
+                Política de Privacidade
+              </a>
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             <Button variant="outline" className={cn(BRAND_OUTLINE, 'w-full justify-start')} onClick={() => void handleExport()}>

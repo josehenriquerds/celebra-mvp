@@ -63,7 +63,7 @@ export default function SignupPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-csrf-token': csrfToken,
+          'x-csrf-token': (await getCsrfToken()) ?? csrfToken,
         },
         credentials: 'include',
         body: JSON.stringify(payload),
@@ -138,6 +138,7 @@ export default function SignupPage() {
             Telefone
           </Label>
           <IMaskInput
+            id="phone"
             mask="+55 00 00000-0000"
             value={form.watch('phone')}
             onAccept={(value) => form.setValue('phone', value)}
@@ -251,7 +252,14 @@ export default function SignupPage() {
             )}
           />
           <Label htmlFor="acceptTerms" className="text-sm font-medium text-gray-700">
-            Aceito os Termos de Uso e autorizo o tratamento dos meus dados conforme a LGPD
+            Aceito os{' '}
+            <Link href="/termos" target="_blank" className="underline hover:text-foreground">
+              Termos de Uso
+            </Link>{' '}
+            e autorizo o tratamento dos meus dados conforme a{' '}
+            <Link href="/privacidade" target="_blank" className="underline hover:text-foreground">
+              Política de Privacidade
+            </Link>
           </Label>
         </div>
         {form.formState.errors.acceptTerms ? (

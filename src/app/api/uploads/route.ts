@@ -5,6 +5,13 @@ import { type NextRequest, NextResponse } from 'next/server'
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
+// A extensão vem do tipo validado, nunca do nome enviado (evita gravar .html/.svg)
+const EXTENSION_BY_TYPE: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -38,8 +45,8 @@ export async function POST(request: NextRequest) {
       const bytes = await file.arrayBuffer()
       const buffer = Buffer.from(bytes)
 
-      const hash = crypto.createHash('md5').update(buffer).digest('hex')
-      const ext = path.extname(file.name)
+      const hash = crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 32)
+      const ext = EXTENSION_BY_TYPE[file.type] ?? '.bin'
       const filename = `${hash}-${Date.now()}${ext}`
 
       // Criar diretório se não existir

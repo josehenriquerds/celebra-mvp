@@ -17,7 +17,7 @@ export function Toaster() {
           key={toast.id}
           role={toast.variant === 'destructive' ? 'alert' : 'status'}
           className={[
-            'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border px-4 py-3 shadow-lg',
+            'pointer-events-auto flex w-full max-w-sm animate-slide-in-from-bottom items-start gap-3 rounded-2xl border px-4 py-3 shadow-lg motion-reduce:animate-none',
             toast.variant === 'destructive'
               ? 'border-red-200 bg-red-50 text-red-900'
               : 'border-stone-200 bg-white text-stone-900',
