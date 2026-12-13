@@ -79,7 +79,7 @@ export function VendorApplyForm() {
         <div className="mb-4 text-6xl">✅</div>
         <h2 className="mb-4 text-2xl font-bold">Obrigado!</h2>
         <p className="mb-6 text-gray-600">
-          Revisaremos seu perfil em até 48h. Você receberá um e-mail/WhatsApp quando for aprovado.
+          Revisaremos seu perfil em até 48h. Você receberá um e-mail quando for aprovado.
         </p>
         <Button onClick={() => (window.location.href = '/')}>Voltar para o início</Button>
       </Card>

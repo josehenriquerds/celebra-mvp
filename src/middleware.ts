@@ -5,6 +5,18 @@ import type { NextRequest } from 'next/server'
 const EVENT_PAGE_REGEX = /^\/events\/([^/]+)/
 const EVENT_API_REGEX = /^\/api\/events\/([^/]+)/
 
+// Rotas de API acessíveis sem login (convidados e fornecedores)
+const PUBLIC_API_PREFIXES = [
+  '/api/auth',
+  '/api/guest-portal',
+  '/api/vendor-partners/public',
+  '/api/vendors/apply',
+]
+
+function isPublicApi(pathname: string) {
+  return PUBLIC_API_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+}
+
 function resolveSecret() {
   return process.env.NEXTAUTH_SECRET ?? process.env.AUTH_SECRET
 }
@@ -22,22 +34,32 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next()
   }
 
+  const isApi = pathname.startsWith('/api/')
+  if (isApi && isPublicApi(pathname)) {
+    return NextResponse.next()
+  }
+
   const matchPage = pathname.match(EVENT_PAGE_REGEX)
   const matchApi = pathname.match(EVENT_API_REGEX)
 
-  if (!matchPage && !matchApi) {
+  if (!matchPage && !isApi) {
     return NextResponse.next()
   }
 
   const secret = resolveSecret()
   if (!secret) {
     console.error('NEXTAUTH_SECRET missing. Auth middleware cannot run.')
-    return NextResponse.next()
+    return isApi
+      ? NextResponse.json({ error: 'Autenticação indisponível' }, { status: 500 })
+      : NextResponse.next()
   }
 
   const token = await getToken({ req, secret })
 
   if (!token?.hostId) {
+    if (isApi) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
+    }
     const loginUrl = new URL('/login', req.url)
     loginUrl.searchParams.set('next', req.nextUrl.pathname)
     return NextResponse.redirect(loginUrl)
@@ -85,9 +107,10 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next()
   }
 
+  // Demais rotas de API privadas: basta estar autenticado
   return NextResponse.next()
 }
 
 export const config = {
-  matcher: ['/events/:path*', '/api/events/:path*'],
+  matcher: ['/events/:path*', '/api/:path*'],
 }

@@ -3,7 +3,7 @@
 **Um CRM de eventos centrado em WhatsApp para casamentos, aniversários e celebrações especiais.**
 
 ![Version](https://img.shields.io/badge/version-1.0.0-blue)
-![Next.js](https://img.shields.io/badge/Next.js-14.2-black)
+![Next.js](https://img.shields.io/badge/Next.js-15.5-black)
 ![Prisma](https://img.shields.io/badge/Prisma-5.22-2D3748)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -22,6 +22,31 @@
 - [Testes](#-testes)
 - [Deploy](#-deploy)
 - [Estrutura do Projeto](#-estrutura-do-projeto)
+
+---
+
+## ⚡ Estado atual (dez/2026)
+
+- **Backend único:** rotas de API do Next.js + Prisma (`src/app/api`). O backend .NET em `backend/` está estacionado e não é usado pelo frontend.
+- **Sem WhatsApp por enquanto:** toda a comunicação com convidados é web. As seções abaixo sobre WhatsApp e n8n descrevem o plano original; os fluxos em `n8n-workflows/` não são chamados pelo app.
+- **Portal do convidado** (`/guest/<token>`): cada convidado tem um link próprio e aleatório (guardado em `guests.portal_token`) para confirmar presença (adultos, crianças, restrições, recado), ver recados dos anfitriões, reservar/marcar presentes, pegar o QR Code de check-in, ver a mesa, adicionar o evento à agenda (.ics) e exercer os direitos da LGPD.
+- **Convites:** na tela de Convidados, o anfitrião gera os links (individual ou em lote), copia, compartilha por qualquer app ou baixa CSV. API: `GET/POST /api/events/:id/invites` (ações `generate`, `mark_sent`, `rotate`).
+- **Recados por segmento:** "Enviar recado" num segmento publica a mensagem no portal dos convidados (sem disparo externo).
+- **PWA:** app instalável (manifest + service worker `public/sw.js`). O convidado instala o próprio convite (abre direto no link dele) e o QR continua acessível sem internet depois de aberto uma vez. O anfitrião instala o painel (abre em `/login`).
+- **Segurança:** `src/middleware.ts` exige login em todas as rotas `/api` exceto as públicas (`/api/auth`, `/api/guest-portal`, `/api/vendor-partners/public`, `/api/vendors/apply`) e confere o acesso ao evento nas rotas `/api/events/:id/*`.
+
+### Rodando localmente
+
+```bash
+cp .env.example .env          # preencha NEXTAUTH_SECRET
+docker compose up -d           # PostgreSQL
+npm install
+npx prisma migrate deploy
+npm run db:seed                # anfitriã: ana@celebre.app / Celebre123!
+npm run dev
+```
+
+> O service worker só é registrado em produção (`npm run build && npm start`).
 
 ---
 

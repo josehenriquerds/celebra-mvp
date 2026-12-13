@@ -115,22 +115,6 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       return gift
     })
 
-    // If marking as purchased, trigger thank you workflow
-    if (payload.status === 'comprado' && updatedGift?.buyerContactId) {
-      const n8nUrl = process.env.N8N_URL
-      if (n8nUrl) {
-        try {
-          await fetch(`${n8nUrl}/webhook/gift-received`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ giftId: updatedGift.id }),
-          })
-        } catch (n8nError) {
-          console.error('Error calling n8n webhook:', n8nError)
-        }
-      }
-    }
-
     return NextResponse.json(updatedGift)
   } catch (error) {
     if (error instanceof z.ZodError) {

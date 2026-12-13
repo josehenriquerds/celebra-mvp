@@ -92,7 +92,7 @@ export default function GuestProfilePage() {
   }
 
   function getInteractionIcon(type: string) {
-    if (type === 'whatsapp_message') return MessageSquare
+    if (type === 'mensagem' || type === 'whatsapp_message') return MessageSquare
     if (type === 'email_sent') return Mail
     if (type === 'phone_call') return Phone
     return Clock
@@ -451,9 +451,9 @@ export default function GuestProfilePage() {
                       <h4 className="mb-3 font-medium">Histórico de Interações</h4>
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
-                          <span className="text-celebre-muted">Mensagens WhatsApp</span>
+                          <span className="text-celebre-muted">Mensagens</span>
                           <span className="font-medium">
-                            {guest.interactions?.filter((i) => i.type === 'whatsapp_message')
+                            {guest.interactions?.filter((i) => i.type === 'mensagem' || i.type === 'whatsapp_message')
                               .length || 0}
                           </span>
                         </div>

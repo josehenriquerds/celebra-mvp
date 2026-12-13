@@ -1,86 +1,51 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 
-// POST /api/segments/:id/send - Send message to segment
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+type RouteContext = { params: Promise<{ id: string }> }
+
+const bodySchema = z.object({ message: z.string().trim().min(1).max(2000) })
+
+// POST /api/segments/:id/send - publica um recado no portal web dos convidados do segmento
+export async function POST(request: NextRequest, { params }: RouteContext) {
   try {
-    const body = await request.json()
-    const { message } = body
-
-    if (!message) {
-      return NextResponse.json({ error: 'Missing message' }, { status: 400 })
+    const { id } = await params
+    const parsed = bodySchema.safeParse(await request.json())
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Mensagem obrigatória' }, { status: 400 })
     }
+    const { message } = parsed.data
 
-    // Get segment with guests
     const segment = await prisma.segmentTag.findUnique({
-      where: { id: params.id },
-      include: {
-        guests: {
-          include: {
-            guest: {
-              include: {
-                contact: {
-                  select: {
-                    phone: true,
-                    fullName: true,
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
+      where: { id },
+      include: { guests: { include: { guest: { select: { id: true, contactId: true, optOut: true } } } } },
     })
-
     if (!segment) {
-      return NextResponse.json({ error: 'Segment not found' }, { status: 404 })
+      return NextResponse.json({ error: 'Segmento não encontrado' }, { status: 404 })
     }
 
-    // Send messages via WhatsApp API (or queue them)
-    const sent: string[] = []
-    const n8nUrl = process.env.N8N_URL
+    const recipients = segment.guests.map((gt) => gt.guest).filter((guest) => !guest.optOut)
 
-    for (const guestTag of segment.guests) {
-      try {
-        if (n8nUrl && guestTag.guest && !guestTag.guest.optOut) {
-          // Use n8n webhook to send
-          await fetch(`${n8nUrl}/webhook/send-message`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              to: guestTag.guest.contact.phone,
-              message,
-            }),
-          })
-        }
-
-        // Log interaction
-        if (guestTag.guest) {
-          await prisma.interaction.create({
-            data: {
-              eventId: segment.eventId,
-              contactId: guestTag.guest.contactId,
-              channel: 'whatsapp',
-              kind: 'mensagem',
-              payloadJson: { message },
-              occurredAt: new Date(),
-            },
-          })
-
-          sent.push(guestTag.guest.id)
-        }
-      } catch (error) {
-        console.error(`Error sending:`, error)
-      }
+    if (recipients.length > 0) {
+      await prisma.interaction.createMany({
+        data: recipients.map((guest) => ({
+          eventId: segment.eventId,
+          contactId: guest.contactId,
+          channel: 'web' as const,
+          kind: 'mensagem' as const,
+          payloadJson: { direction: 'host', message, segmentId: segment.id },
+        })),
+      })
     }
 
     return NextResponse.json({
       success: true,
-      sent: sent.length,
+      sent: recipients.length,
+      skippedOptOut: segment.guests.length - recipients.length,
       total: segment.guests.length,
     })
   } catch (error) {
     console.error('Error sending segment message:', error)
-    return NextResponse.json({ error: 'Failed to send message' }, { status: 500 })
+    return NextResponse.json({ error: 'Não foi possível publicar o recado' }, { status: 500 })
   }
 }

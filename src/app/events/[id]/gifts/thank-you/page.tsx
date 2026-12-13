@@ -39,7 +39,7 @@ export default function GiftThankYouPage() {
   const [selectedContribution, setSelectedContribution] = useState<GiftContribution | null>(null)
   const [formData, setFormData] = useState({
     message: '',
-    channel: 'whatsapp' as 'whatsapp' | 'email',
+    channel: 'portal' as 'portal' | 'email',
     imageUrl: '',
   })
 
@@ -70,17 +70,17 @@ export default function GiftThankYouPage() {
   const stats = useMemo(() => {
     const totalSent = thankYouNotes.length
     const totalPending = pendingContributions.length
-    const whatsapp = thankYouNotes.filter((n) => n.channel === 'whatsapp').length
+    const portal = thankYouNotes.filter((n) => n.channel === 'portal').length
     const email = thankYouNotes.filter((n) => n.channel === 'email').length
 
-    return { totalSent, totalPending, whatsapp, email }
+    return { totalSent, totalPending, portal, email }
   }, [thankYouNotes, pendingContributions])
 
   function handleSendClick(contribution: GiftContribution) {
     setSelectedContribution(contribution)
     setFormData({
       message: `Olá ${contribution.guestName || 'querido(a)'}!\n\nMuito obrigado(a) pela sua generosa contribuição para nosso ${contribution.giftTitle}. Seu carinho e apoio significam muito para nós!\n\nCom amor,\n[Seus nomes]`,
-      channel: 'whatsapp',
+      channel: 'portal',
       imageUrl: '',
     })
     setShowModal(true)
@@ -111,7 +111,7 @@ export default function GiftThankYouPage() {
         onSuccess: () => {
           toast({
             title: 'Agradecimento enviado!',
-            description: `Mensagem enviada via ${formData.channel === 'whatsapp' ? 'WhatsApp' : 'E-mail'}.`,
+            description: `Mensagem enviada via ${formData.channel === 'portal' ? 'portal do convidado' : 'E-mail'}.`,
           })
           setShowModal(false)
           setSelectedContribution(null)
@@ -195,9 +195,9 @@ export default function GiftThankYouPage() {
             <CardContent className="p-6">
               <div className="flex items-center gap-2 text-sm font-medium text-gray-600">
                 <MessageCircle className="size-4" />
-                WhatsApp
+                Portal do convidado
               </div>
-              <div className="mt-2 text-3xl font-bold">{stats.whatsapp}</div>
+              <div className="mt-2 text-3xl font-bold">{stats.portal}</div>
             </CardContent>
           </Card>
           <Card>
@@ -312,10 +312,10 @@ export default function GiftThankYouPage() {
                             <Badge className="bg-green-100 text-green-800">
                               Enviado
                             </Badge>
-                            {note.channel === 'whatsapp' ? (
+                            {note.channel === 'portal' ? (
                               <Badge variant="outline">
                                 <MessageCircle className="mr-1 size-3" />
-                                WhatsApp
+                                Portal do convidado
                               </Badge>
                             ) : (
                               <Badge variant="outline">
@@ -366,12 +366,12 @@ export default function GiftThankYouPage() {
                 <div className="mt-2 flex gap-2">
                   <Button
                     type="button"
-                    variant={formData.channel === 'whatsapp' ? 'default' : 'outline'}
-                    onClick={() => setFormData({ ...formData, channel: 'whatsapp' })}
+                    variant={formData.channel === 'portal' ? 'default' : 'outline'}
+                    onClick={() => setFormData({ ...formData, channel: 'portal' })}
                     className="flex-1"
                   >
                     <MessageCircle className="mr-2 size-4" />
-                    WhatsApp
+                    Portal do convidado
                   </Button>
                   <Button
                     type="button"

@@ -39,15 +39,11 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
           clientId: null,
           refreshToken: null,
         },
-        n8n: {
-          enabled: !!process.env.N8N_URL,
-          webhookUrl: process.env.N8N_URL || null,
-        },
       },
       notifications: {
         emailEnabled: false,
         smsEnabled: false,
-        whatsappEnabled: true,
+        portalEnabled: true,
       },
     }
 

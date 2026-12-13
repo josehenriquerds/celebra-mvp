@@ -13,6 +13,7 @@ import {
   Tag,
   Plus,
   X,
+  Link2,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
@@ -20,6 +21,7 @@ import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { InviteLinksDialog, type InviteLinkGuest } from '@/features/invites/InviteLinksDialog'
 import { useGuests } from '@/hooks'
 import type { GuestGroup } from '@/lib/schemas'
 import type { GetGuestsParams } from '@/services'
@@ -82,6 +84,8 @@ const ENGAGEMENT_COLORS = {
   bronze: 'bg-orange-100 text-orange-800',
 }
 
+type InviteSource = { id: string; contact: { fullName: string } }
+
 export default function GuestsPage() {
   const params = useParams()
   const router = useRouter()
@@ -94,6 +98,7 @@ export default function GuestsPage() {
   const [showGroupModal, setShowGroupModal] = useState(false)
   const [showAssignModal, setShowAssignModal] = useState(false)
   const [newGroupName, setNewGroupName] = useState('')
+  const [inviteGuests, setInviteGuests] = useState<InviteLinkGuest[] | null>(null)
 
   // Use backend API via TanStack Query
   const { data: guestsData, isLoading: loading, refetch } = useGuests({
@@ -211,9 +216,11 @@ export default function GuestsPage() {
       return
     }
 
-    // TODO: Implement send invites API call
-    alert(`Enviando convites para ${selectedGuests.size} convidado(s)...`)
-    setSelectedGuests(new Set())
+    setInviteGuests(
+      guests
+        .filter((guest: InviteSource) => selectedGuests.has(guest.id))
+        .map((guest: InviteSource) => ({ id: guest.id, name: guest.contact.fullName }))
+    )
   }
 
   function getRsvpLabel(rsvp: string) {
@@ -263,7 +270,7 @@ export default function GuestsPage() {
               {selectedGuests.size > 0 && (
                 <Button size="sm" onClick={handleSendInvites}>
                   <Send className="mr-2 size-4" />
-                  Enviar Convites ({selectedGuests.size})
+                  Links de convite ({selectedGuests.size})
                 </Button>
               )}
             </div>
@@ -421,6 +428,19 @@ export default function GuestsPage() {
                           )}
                         </div>
                       </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 shrink-0"
+                        aria-label={`Link de convite de ${guest.contact.fullName}`}
+                        title="Link de convite"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setInviteGuests([{ id: guest.id, name: guest.contact.fullName }])
+                        }}
+                      >
+                        <Link2 className="size-4" />
+                      </Button>
                     </div>
 
                     {/* Badges */}
@@ -575,6 +595,18 @@ export default function GuestsPage() {
           </div>
         </div>
       )}
+      <InviteLinksDialog
+        eventId={eventId}
+        guests={inviteGuests ?? []}
+        open={inviteGuests !== null}
+        onOpenChange={(open) => {
+          if (!open) setInviteGuests(null)
+        }}
+        onDone={() => {
+          setSelectedGuests(new Set())
+          void refetch()
+        }}
+      />
     </div>
   )
 }

@@ -123,6 +123,12 @@ model Guest {
   children        Int          @default(0) // Number of children
   transportNeeded Boolean      @default(false) @map("transport_needed")
   optOut          Boolean      @default(false) @map("opt_out")
+  // Portal web do convidado (substitui o fluxo via WhatsApp)
+  portalToken     String?      @unique @map("portal_token")
+  inviteSentAt    DateTime?    @map("invite_sent_at")
+  portalOpenedAt  DateTime?    @map("portal_opened_at")
+  rsvpAt          DateTime?    @map("rsvp_at")
+  rsvpMessage     String?      @map("rsvp_message") @db.Text
   createdAt       DateTime     @default(now()) @map("created_at")
   updatedAt       DateTime     @updatedAt @map("updated_at")
 
@@ -776,6 +782,7 @@ enum ConsentSource {
   form
   whatsapp
   admin
+  portal
 }
 
 enum ConsentAction {

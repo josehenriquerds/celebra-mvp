@@ -41,15 +41,11 @@ interface Settings {
       clientId: string | null
       refreshToken: string | null
     }
-    n8n: {
-      enabled: boolean
-      webhookUrl: string | null
-    }
   }
   notifications: {
     emailEnabled: boolean
     smsEnabled: boolean
-    whatsappEnabled: boolean
+    portalEnabled: boolean
   }
 }
 
@@ -499,50 +495,6 @@ export default function EventSettingsPage() {
                   </div>
                 )}
               </div>
-
-              {/* n8n */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label>n8n Webhook</Label>
-                    <p className="text-sm text-celebre-muted">
-                      Automação via n8n para WhatsApp e outros canais
-                    </p>
-                  </div>
-                  <Switch
-                    checked={settings.integrations.n8n.enabled}
-                    onCheckedChange={(checked) =>
-                      setSettings({
-                        ...settings,
-                        integrations: {
-                          ...settings.integrations,
-                          n8n: { ...settings.integrations.n8n, enabled: checked },
-                        },
-                      })
-                    }
-                  />
-                </div>
-                {settings.integrations.n8n.enabled && (
-                  <div className="ml-6 space-y-2">
-                    <Input
-                      placeholder="https://n8n.exemplo.com/webhook"
-                      value={settings.integrations.n8n.webhookUrl || ''}
-                      onChange={(e) =>
-                        setSettings({
-                          ...settings,
-                          integrations: {
-                            ...settings.integrations,
-                            n8n: {
-                              ...settings.integrations.n8n,
-                              webhookUrl: e.target.value || null,
-                            },
-                          },
-                        })
-                      }
-                    />
-                  </div>
-                )}
-              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -559,17 +511,17 @@ export default function EventSettingsPage() {
             <CardContent className="space-y-6">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
-                  <Label>WhatsApp</Label>
+                  <Label>Portal do convidado</Label>
                   <p className="text-sm text-celebre-muted">
-                    Enviar mensagens via WhatsApp (requer integração n8n)
+                    Convidados respondem, veem recados e escolhem presentes pelo link do convite
                   </p>
                 </div>
                 <Switch
-                  checked={settings.notifications.whatsappEnabled}
+                  checked={settings.notifications.portalEnabled ?? true}
                   onCheckedChange={(checked) =>
                     setSettings({
                       ...settings,
-                      notifications: { ...settings.notifications, whatsappEnabled: checked },
+                      notifications: { ...settings.notifications, portalEnabled: checked },
                     })
                   }
                 />

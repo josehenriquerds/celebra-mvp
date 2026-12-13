@@ -29,7 +29,7 @@ export function ThankYouModal({
   const [message, setMessage] = useState(
     `Olá ${guestName}! Muito obrigado pelo presente, ficamos muito felizes com sua contribuição! 💝`
   )
-  const [channel, setChannel] = useState<'whatsapp' | 'email'>('whatsapp')
+  const [channel, setChannel] = useState<'portal' | 'email'>('portal')
   const [imageUrl, setImageUrl] = useState('')
 
   if (!isOpen) return null
@@ -71,11 +71,11 @@ export function ThankYouModal({
             <Label>Canal de Envio</Label>
             <div className="mt-2 flex gap-2">
               <Button
-                variant={channel === 'whatsapp' ? 'default' : 'outline'}
-                onClick={() => setChannel('whatsapp')}
+                variant={channel === 'portal' ? 'default' : 'outline'}
+                onClick={() => setChannel('portal')}
                 className="flex-1"
               >
-                WhatsApp
+                Portal do convidado
               </Button>
               <Button
                 variant={channel === 'email' ? 'default' : 'outline'}

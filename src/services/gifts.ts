@@ -26,7 +26,7 @@ export interface GetContributionsParams {
 export interface SendThankYouDto {
   contributionId: string
   message: string
-  channel: 'whatsapp' | 'email'
+  channel: 'portal' | 'email'
   imageUrl?: string
 }
 

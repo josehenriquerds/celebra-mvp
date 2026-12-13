@@ -13,7 +13,9 @@ import axios, { type AxiosError, type AxiosInstance, type AxiosRequestConfig, ty
 import { getSession } from 'next-auth/react'
 
 // Configuração de ambiente
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'
+// Por padrão usa as rotas de API do próprio Next (Prisma).
+// NEXT_PUBLIC_API_URL só deve ser definido se houver um backend externo.
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api'
 const API_TIMEOUT = 30000 // 30s
 
 // Tipos de erro normalizado
