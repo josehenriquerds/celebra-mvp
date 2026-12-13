@@ -1,4 +1,6 @@
-import { useState } from 'react'
+'use client'
+
+import { useCallback, useSyncExternalStore } from 'react'
 
 export interface Toast {
   title: string
@@ -6,23 +8,55 @@ export interface Toast {
   variant?: 'default' | 'destructive'
 }
 
-// Simple toast hook (can be enhanced later with a proper toast library)
-export function useToast() {
-  const [, setToasts] = useState<Toast[]>([])
+export interface ToastItem extends Toast {
+  id: number
+}
 
-  const toast = (options: Toast) => {
-    // For now, use native alert/console
-    if (options.variant === 'destructive') {
-      console.error(options.title, options.description)
-      alert(`❌ ${options.title}\n${options.description || ''}`)
-    } else {
-      console.log(options.title, options.description)
-      // You can implement a proper toast UI component later
-      // For now, we'll use console.log to avoid blocking UX
-    }
+const DURATION_MS = 4500
+let items: ToastItem[] = []
+let nextId = 1
+const listeners = new Set<() => void>()
 
-    setToasts((prev) => [...prev, options])
+function emit() {
+  listeners.forEach((listener) => listener())
+}
+
+export function dismissToast(id: number) {
+  items = items.filter((item) => item.id !== id)
+  emit()
+}
+
+export function showToast(options: Toast) {
+  const id = nextId++
+  items = [...items.slice(-3), { ...options, id }]
+  emit()
+  if (typeof window !== 'undefined') {
+    window.setTimeout(() => dismissToast(id), DURATION_MS)
   }
+  return id
+}
 
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+const EMPTY: ToastItem[] = []
+
+export function useToastItems() {
+  return useSyncExternalStore(
+    subscribe,
+    () => items,
+    () => EMPTY
+  )
+}
+
+/** Hook compatível com a API anterior: `const { toast } = useToast()` */
+export function useToast() {
+  const toast = useCallback((options: Toast) => {
+    showToast(options)
+  }, [])
   return { toast }
 }

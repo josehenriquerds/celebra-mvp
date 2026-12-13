@@ -6,10 +6,10 @@ import { formatPrice } from '@/lib/vendor-utils'
  * GET /api/vendor-partners/public/:slug
  * Busca dados públicos do vendor por slug (para página pública)
  */
-export async function GET(request: NextRequest, { params }: { params: { slug: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   try {
     const vendor = await prisma.vendorPartner.findUnique({
-      where: { slug: params.slug },
+      where: { slug: (await params).slug },
       include: {
         media: {
           orderBy: { sortOrder: 'asc' },

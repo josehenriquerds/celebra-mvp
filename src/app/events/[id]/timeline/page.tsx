@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { showToast } from '@/components/ui/use-toast'
 import { formatDate, formatTime } from '@/lib/utils'
 
 interface TimelineItem {
@@ -117,7 +118,7 @@ export default function EventTimelinePage() {
       a.click()
     } catch (error) {
       console.error('Error exporting timeline:', error)
-      alert('Erro ao exportar timeline')
+      showToast({ title: 'Erro ao exportar timeline', variant: 'destructive' })
     }
   }
 

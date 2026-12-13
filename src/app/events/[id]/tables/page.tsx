@@ -35,6 +35,7 @@ import {
   TableLayoutToolbar,
 } from '@/features/tables/components'
 import { ExportCanvas } from '@/features/tables/components/ExportCanvas'
+import { useTablePlannerWithCache } from '@/features/tables/hooks'
 import {
   useAssignGuestToSeat,
   useCreateTable,
@@ -42,7 +43,6 @@ import {
   useUnassignGuestFromSeat,
   useUpdateTable,
 } from '@/features/tables/hooks/useTables'
-import { useTablePlannerWithCache } from '@/features/tables/hooks'
 import { createPlannerSelector, getPlannerStore } from '@/features/tables/stores/usePlannerStore'
 import { cn } from '@/lib/utils'
 import type { Table } from '@/schemas'

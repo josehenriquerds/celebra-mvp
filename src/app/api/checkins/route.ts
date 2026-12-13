@@ -1,15 +1,19 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { authorizeEvent } from '@/server/api-auth'
 
 // POST /api/checkins - Create checkin
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
+    const body = (await request.json()) as { guestId?: string; eventId?: string; method?: string }
     const { guestId, eventId, method = 'manual' } = body
 
     if (!guestId || !eventId) {
       return NextResponse.json({ error: 'Missing guestId or eventId' }, { status: 400 })
     }
+
+    const denied = await authorizeEvent(request, eventId)
+    if (denied) return denied
 
     // Check if guest exists
     const guest = await prisma.guest.findUnique({
@@ -28,8 +32,8 @@ export async function POST(request: NextRequest) {
 
     if (existing) {
       return NextResponse.json(
-        { error: 'Guest already checked in', checkin: existing },
-        { status: 400 }
+        { error: 'Check-in já realizado para este convidado', checkin: existing },
+        { status: 409 }
       )
     }
 

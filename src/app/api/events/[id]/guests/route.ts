@@ -1,11 +1,15 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { normalizePhone } from '@/lib/phone'
 import { prisma } from '@/lib/prisma'
+import { restrictionsToText } from '@/lib/restrictions'
+import type { Prisma } from '@prisma/client'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const eventId = params.id
+    const eventId = (await params).id
     const searchParams = request.nextUrl.searchParams
 
     // Filters
@@ -15,7 +19,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     const limit = parseInt(searchParams.get('limit') || '50')
 
     // Build where clause
-    const where: Record<string, unknown> = {
+    const where: Prisma.GuestWhereInput = {
       eventId,
     }
 
@@ -35,7 +39,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     // Search by name, phone, or email
     if (search) {
       where.contact = {
-        ...where.contact,
+        ...(where.contact as Prisma.ContactWhereInput | undefined),
         OR: [
           { fullName: { contains: search, mode: 'insensitive' } },
           { phone: { contains: search } },
@@ -106,7 +110,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
         email: guest.contact.email,
         relation: guest.contact.relation,
         isVip: guest.contact.isVip,
-        restrictions: guest.contact.restrictionsJson,
+        restrictions: restrictionsToText(guest.contact.restrictionsJson),
       },
       household: guest.contact.household
         ? {
@@ -165,5 +169,107 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
   } catch (error) {
     console.error('Error fetching guests:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+const newGuestSchema = z.object({
+  fullName: z.string().trim().min(2, 'Informe o nome').max(120),
+  phone: z.string().trim().max(30).optional().or(z.literal('')),
+  email: z.string().trim().email('E-mail inválido').optional().or(z.literal('')),
+  relation: z.enum(['familia', 'amigo', 'trabalho', 'fornecedor']).optional().default('amigo'),
+  isVip: z.boolean().optional().default(false),
+  seats: z.number().int().min(1).max(20).optional().default(1),
+  children: z.number().int().min(0).max(20).optional().default(0),
+  householdLabel: z.string().trim().max(80).optional().or(z.literal('')),
+})
+
+const createGuestsSchema = z.union([
+  newGuestSchema.transform((guest) => [guest]),
+  z.object({ guests: z.array(newGuestSchema).min(1).max(1000) }).transform((body) => body.guests),
+])
+
+// POST /api/events/:id/guests - adiciona um convidado ({...}) ou vários ({ guests: [...] })
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { id: eventId } = await params
+    const parsed = createGuestsSchema.safeParse(await request.json().catch(() => null))
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? 'Dados inválidos', details: parsed.error.flatten() },
+        { status: 422 }
+      )
+    }
+
+    const created: Array<{ id: string; fullName: string }> = []
+    const skipped: Array<{ fullName: string; reason: string }> = []
+    const householdCache = new Map<string, string>()
+
+    for (const input of parsed.data) {
+      let phone: string | null = null
+      if (input.phone) {
+        try {
+          phone = normalizePhone(input.phone)
+        } catch {
+          skipped.push({ fullName: input.fullName, reason: 'Telefone inválido' })
+          continue
+        }
+      }
+
+      let householdId: string | null = null
+      const label = input.householdLabel?.trim()
+      if (label) {
+        householdId = householdCache.get(label.toLowerCase()) ?? null
+        if (!householdId) {
+          const existing = await prisma.household.findFirst({
+            where: { label, contacts: { some: { guests: { some: { eventId } } } } },
+            select: { id: true },
+          })
+          householdId = existing?.id ?? (await prisma.household.create({ data: { label } })).id
+          householdCache.set(label.toLowerCase(), householdId)
+        }
+      }
+
+      // Mesmo telefone já na lista deste evento? Não duplica.
+      // Contatos não são compartilhados entre anfitriões: cada inclusão cria o seu.
+      if (phone) {
+        const alreadyGuest = await prisma.guest.findFirst({
+          where: { eventId, contact: { phone } },
+          select: { id: true },
+        })
+        if (alreadyGuest) {
+          skipped.push({ fullName: input.fullName, reason: 'Já está na lista' })
+          continue
+        }
+      }
+
+      const contact = await prisma.contact.create({
+        data: {
+          fullName: input.fullName,
+          phone,
+          email: input.email || null,
+          relation: input.relation,
+          isVip: input.isVip,
+          householdId,
+        },
+      })
+
+      const guest = await prisma.guest.create({
+        data: { eventId, contactId: contact.id, seats: input.seats, children: input.children },
+      })
+
+      if (householdId) {
+        await prisma.household.update({
+          where: { id: householdId },
+          data: { sizeCached: await prisma.contact.count({ where: { householdId } }) },
+        })
+      }
+
+      created.push({ id: guest.id, fullName: contact.fullName })
+    }
+
+    return NextResponse.json({ created, skipped }, { status: created.length > 0 ? 201 : 200 })
+  } catch (error) {
+    console.error('Error creating guests:', error)
+    return NextResponse.json({ error: 'Não foi possível adicionar os convidados' }, { status: 500 })
   }
 }

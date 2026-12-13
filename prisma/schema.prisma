@@ -22,6 +22,7 @@ model Event {
   address     String
   budgetTotal Float    @default(0) @map("budget_total")
   hosts       String[] // Array of host names
+  settings    Json?    // Preferências do evento (marca, LGPD, notificações, textos)
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
@@ -78,7 +79,7 @@ model HostOnEvent {
 model Contact {
   id               String          @id @default(cuid())
   fullName         String          @map("full_name")
-  phone            String          @unique
+  phone            String? // não é único: cada evento/anfitrião tem seu próprio contato
   email            String?
   relation         ContactRelation @default(amigo)
   notes            String?

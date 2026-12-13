@@ -1,7 +1,7 @@
 'use client'
 
-import Link from 'next/link'
 import { AnimatePresence, motion } from 'framer-motion'
+import Link from 'next/link'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type { ElementType } from 'react'

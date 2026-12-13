@@ -1,12 +1,16 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { authorizeResource } from '@/server/api-auth'
 
 export const dynamic = 'force-dynamic'
 
 // POST: Assign guest to seat
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await authorizeResource(request, 'table', (await params).id)
+  if (denied) return denied
+
   try {
-    const tableId = params.id
+    const tableId = (await params).id
     const body = await request.json()
 
     const { guestId, seatId, fromSeatId, locked = false } = body
@@ -29,6 +33,14 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         { error: 'Seat not found or does not belong to this table' },
         { status: 404 }
       )
+    }
+
+    // O convidado precisa ser do mesmo evento da mesa
+    if (guestId) {
+      const guest = await prisma.guest.findUnique({ where: { id: guestId }, select: { eventId: true } })
+      if (!guest || guest.eventId !== seat.table.eventId) {
+        return NextResponse.json({ error: 'Convidado não pertence a este evento' }, { status: 404 })
+      }
     }
 
     // Check if seat is already occupied (by a different guest)
@@ -142,9 +154,12 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 }
 
 // DELETE: Remove assignment
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await authorizeResource(request, 'table', (await params).id)
+  if (denied) return denied
+
   try {
-    const tableId = params.id
+    const tableId = (await params).id
     const searchParams = request.nextUrl.searchParams
     const seatIndex = parseInt(searchParams.get('seatIndex') || '0')
 

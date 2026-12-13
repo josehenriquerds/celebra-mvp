@@ -4,10 +4,10 @@ import { prisma } from '@/lib/prisma'
 // POST: Assign multiple guests to a group
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string; groupId: string } }
+  { params }: { params: Promise<{ id: string; groupId: string }> }
 ) {
   try {
-    const { groupId } = params
+    const { id: eventId, groupId } = await params
     const body = await request.json()
     const { guestIds } = body
 
@@ -15,8 +15,18 @@ export async function POST(
       return NextResponse.json({ error: 'guestIds array is required' }, { status: 400 })
     }
 
+    // Grupo e convidados precisam ser deste evento
+    const group = await prisma.segmentTag.findFirst({ where: { id: groupId, eventId }, select: { id: true } })
+    if (!group) {
+      return NextResponse.json({ error: 'Grupo não encontrado' }, { status: 404 })
+    }
+    const validGuests = await prisma.guest.findMany({
+      where: { eventId, id: { in: guestIds.map(String) } },
+      select: { id: true },
+    })
+
     // Create assignments for each guest (skip if already exists)
-    const assignments = guestIds.map((guestId) => ({
+    const assignments = validGuests.map(({ id: guestId }) => ({
       guestId,
       tagId: groupId,
     }))

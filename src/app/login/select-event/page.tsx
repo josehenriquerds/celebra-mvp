@@ -38,6 +38,8 @@ export default function SelectEventPage() {
   )
 }
 
+const ROLE_LABELS: Record<string, string> = { OWNER: 'Dono', ADMIN: 'Administrador', STAFF: 'Equipe' }
+
 function SelectEventPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -127,15 +129,11 @@ function SelectEventPageContent() {
   if (events.length === 0) {
     return (
       <LoginShell
-        title="Nenhum evento disponível"
-        description="Solicite ao time da Celebre para associar você aos eventos."
+        title="Nenhum evento ainda"
+        description="Crie seu primeiro evento para começar a organizar convidados, mesas e presentes."
       >
-        <Button
-          variant="outline"
-          className="w-full rounded-xl"
-          onClick={() => router.replace('/login')}
-        >
-          Voltar para login
+        <Button className="w-full rounded-xl" onClick={() => router.push('/events/new')}>
+          Criar meu evento
         </Button>
       </LoginShell>
     )
@@ -176,7 +174,7 @@ function SelectEventPageContent() {
               </CardHeader>
               <CardContent className="flex items-center justify-between">
                 <span className="text-sm font-medium text-muted-foreground">
-                  Papel: {event.role}
+                  Papel: {ROLE_LABELS[event.role] ?? event.role}
                 </span>
                 <Button
                   size="sm"
@@ -199,6 +197,10 @@ function SelectEventPageContent() {
             Nenhum evento encontrado para a busca realizada.
           </p>
         ) : null}
+
+        <Button variant="outline" className="w-full rounded-xl" onClick={() => router.push('/events/new')}>
+          + Criar novo evento
+        </Button>
       </div>
     </LoginShell>
   )

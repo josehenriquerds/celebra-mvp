@@ -1,13 +1,13 @@
 'use client'
 
-import { useState } from 'react'
 import { X, Calendar, DollarSign, Users, FileText, Sparkles, Gavel } from 'lucide-react'
+import { useState } from 'react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
 interface RequestProposalModalProps {
@@ -260,7 +260,7 @@ export function RequestProposalModal({
                     auctionDurationHours: parseInt(e.target.value),
                   })
                 }
-                className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-celebre-brand"
+                className="focus:ring-celebre-brand mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2"
               >
                 <option value={24}>24 horas</option>
                 <option value={48}>48 horas (Recomendado)</option>

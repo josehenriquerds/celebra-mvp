@@ -33,7 +33,18 @@
 - **Convites:** na tela de Convidados, o anfitrião gera os links (individual ou em lote), copia, compartilha por qualquer app ou baixa CSV. API: `GET/POST /api/events/:id/invites` (ações `generate`, `mark_sent`, `rotate`).
 - **Recados por segmento:** "Enviar recado" num segmento publica a mensagem no portal dos convidados (sem disparo externo).
 - **PWA:** app instalável (manifest + service worker `public/sw.js`). O convidado instala o próprio convite (abre direto no link dele) e o QR continua acessível sem internet depois de aberto uma vez. O anfitrião instala o painel (abre em `/login`).
-- **Segurança:** `src/middleware.ts` exige login em todas as rotas `/api` exceto as públicas (`/api/auth`, `/api/guest-portal`, `/api/vendor-partners/public`, `/api/vendors/apply`) e confere o acesso ao evento nas rotas `/api/events/:id/*`.
+- **Fluxo do anfitrião pela tela:** cadastro → `/events/new` (cria o evento, quem cria vira OWNER) → adicionar convidados (um a um ou colando uma lista) → gerar convites → check-in. Dados do evento editáveis em Configurações → Evento; preferências do evento ficam em `events.settings`.
+- **Segurança:** `src/middleware.ts` exige login em todas as rotas `/api` exceto as públicas (`/api/auth`, `/api/guest-portal`, `/api/vendor-partners/public`, `/api/vendors/apply`) e confere o acesso ao evento nas rotas `/api/events/:id/*`. As rotas por recurso (`/api/guests/:id`, `/api/tables/:id`, `/api/gifts/:id`, `/api/tasks/:id`, `/api/segments/:id`, `/api/vendors/:id`...) descobrem o evento do recurso e checam o vínculo do anfitrião (`src/server/api-auth.ts`). Rotas de curadoria de fornecedores parceiros exigem e-mail em `PLATFORM_ADMIN_EMAILS`.
+- **Contatos por anfitrião:** o telefone não é mais único no sistema; cada inclusão de convidado cria o próprio contato, então um anfitrião não vê dados que outro registrou.
+- **Teste ponta a ponta:** cadastro, criação de evento, convidados, convite, RSVP no celular, check-in manual, edição do evento e remoção de convidado foram exercitados pela interface (Playwright) sem erros de console nem respostas 4xx/5xx inesperadas.
+
+### Lacunas conhecidas
+
+- **Equipe do evento:** não há tela/API para convidar co-anfitriões nem papéis aplicados além de OWNER/ADMIN em edição do evento e preferências (`/api/events/:id/users`, `/api/roles` não existem).
+- **Serviços sem API:** `src/services/` ainda chama endpoints inexistentes (checklist, notificações, templates, logística/locais, categorias/contribuições/agradecimentos de presentes, auditoria, backup, layout do planner de mesas). As telas principais não dependem deles; ao ligar qualquer um, crie a rota antes.
+- **Excluir evento** não existe.
+- **Páginas legadas** fora de `/events/:id` (`/convidados`, `/mensagens`, `/presentes`, `/configuracoes`, `/dashboard-example`) não fazem parte do fluxo atual.
+- **Tipagem:** `npx tsc --noEmit` ainda acusa ~240 erros antigos (tipos de `src/types/api.ts` que não batem com as rotas); o build ignora erros de tipo.
 
 ### Rodando localmente
 

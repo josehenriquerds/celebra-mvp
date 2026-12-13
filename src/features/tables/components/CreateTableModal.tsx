@@ -5,8 +5,9 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/utils'
+import { showToast } from '@/components/ui/use-toast'
 import { TABLE_TYPE_CONFIG } from '@/lib/guest-icons'
+import { cn } from '@/lib/utils'
 import type { TableType } from '@/schemas'
 
 interface CreateTableModalProps {
@@ -44,7 +45,7 @@ export function CreateTableModal({ onClose, onCreate, tablesCount }: CreateTable
     e.preventDefault()
 
     if (capacity < 1) {
-      alert('A capacidade deve ser no mínimo 1')
+      showToast({ title: 'A capacidade deve ser no mínimo 1', variant: 'destructive' })
       return
     }
 

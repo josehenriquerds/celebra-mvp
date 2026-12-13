@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import {
   Heart,
   MessageCircle,
@@ -12,6 +11,7 @@ import {
   Clock,
   TrendingDown,
 } from 'lucide-react'
+import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -173,7 +173,7 @@ export function VendorMarketplaceCard({
       <CardContent className="p-4">
         {/* Vendor Info */}
         <div className="mb-3">
-          <h3 className="mb-1 font-heading text-lg font-bold text-celebre-ink line-clamp-1">
+          <h3 className="font-heading mb-1 line-clamp-1 text-lg font-bold text-celebre-ink">
             {vendor.name}
           </h3>
 
@@ -198,7 +198,7 @@ export function VendorMarketplaceCard({
 
         {/* Description */}
         {vendor.descriptionShort && (
-          <p className="mb-3 text-sm text-celebre-muted line-clamp-2">
+          <p className="mb-3 line-clamp-2 text-sm text-celebre-muted">
             {vendor.descriptionShort}
           </p>
         )}

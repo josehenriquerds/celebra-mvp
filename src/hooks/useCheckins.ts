@@ -25,12 +25,10 @@ export function useCheckins(eventId: string) {
  * Get check-in stats for an event
  */
 export function useCheckinStats(eventId: string) {
-  const { data: checkins } = useCheckins(eventId)
+  const { data } = useCheckins(eventId)
 
   return {
-    total: checkins?.length || 0,
-    checkedIn: checkins?.filter((c: any) => c.checkedIn).length || 0,
-    pending: checkins?.filter((c: any) => !c.checkedIn).length || 0,
+    data: data?.stats ?? { total: 0, presentes: 0, ausentes: 0, percentPresentes: 0 },
   }
 }
 

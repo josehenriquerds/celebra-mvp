@@ -2,6 +2,7 @@ import { GeistMono } from 'geist/font/mono'
 import { GeistSans } from 'geist/font/sans'
 import './globals.css'
 import { ServiceWorkerRegister } from '@/components/pwa/ServiceWorkerRegister'
+import { Toaster } from '@/components/ui/toaster'
 import { Providers } from './providers'
 import type { Metadata, Viewport } from 'next'
 
@@ -36,6 +37,7 @@ export default function RootLayout({
       <body className={`${GeistSans.variable} ${GeistMono.variable} antialiased`} suppressHydrationWarning>
         <Providers>{children}</Providers>
         <ServiceWorkerRegister />
+        <Toaster />
       </body>
     </html>
   )

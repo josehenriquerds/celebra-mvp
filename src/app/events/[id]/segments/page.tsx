@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { useToast } from '@/components/ui/use-toast'
+import { useToast , showToast } from '@/components/ui/use-toast'
 import {
   useSegments,
   useCreateSegment,
@@ -254,7 +254,7 @@ export default function SegmentsPage() {
 
       if (res.ok) {
         const data = await res.json()
-        alert(`Recado publicado no convite de ${data.sent} convidado(s).`)
+        showToast({ title: `Recado publicado no convite de ${data.sent} convidado(s).` })
       }
     } catch (error) {
       console.error('Error sending message:', error)
@@ -465,9 +465,9 @@ export default function SegmentsPage() {
                   variant="outline"
                   size="sm"
                   onClick={handlePreview}
-                  disabled={previewLoading}
+                  disabled={previewMutation.isPending}
                 >
-                  {previewLoading ? 'Calculando...' : 'Atualizar Preview'}
+                  {previewMutation.isPending ? 'Calculando...' : 'Atualizar Preview'}
                 </Button>
               </div>
 

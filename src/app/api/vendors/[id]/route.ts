@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { authorizeResource } from '@/server/api-auth'
 import type { Prisma } from '@prisma/client'
 
 type VendorUpdatePayload = {
@@ -15,7 +16,10 @@ type VendorUpdatePayload = {
 }
 
 // PATCH /api/vendors/:id - Update vendor
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await authorizeResource(request, 'vendor', (await params).id)
+  if (denied) return denied
+
   try {
     const body = (await request.json()) as VendorUpdatePayload
     const {
@@ -42,7 +46,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     if (notes !== undefined) updateData.notes = notes || null
 
     const vendor = await prisma.vendor.update({
-      where: { id: params.id },
+      where: { id: (await params).id },
       data: updateData as Prisma.VendorUpdateInput,
     })
 
@@ -54,11 +58,14 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 }
 
 // DELETE /api/vendors/:id - Delete vendor
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await authorizeResource(request, 'vendor', (await params).id)
+  if (denied) return denied
+
   try {
     // Check if vendor has linked tasks
     const taskCount = await prisma.task.count({
-      where: { relatedVendorId: params.id },
+      where: { relatedVendorId: (await params).id },
     })
 
     if (taskCount > 0) {
@@ -71,7 +78,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
     }
 
     await prisma.vendor.delete({
-      where: { id: params.id },
+      where: { id: (await params).id },
     })
 
     return NextResponse.json({ success: true })

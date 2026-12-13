@@ -1,6 +1,6 @@
 'use client'
 
-import { Search, Users, CheckCircle, Calendar as CalendarIcon, Clock } from 'lucide-react'
+import { Users, CheckCircle, Calendar as CalendarIcon, Clock } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
@@ -24,7 +24,7 @@ interface WindowWithCover extends Window {
 
 export default function EventDashboard() {
   const { id } = useParams()
-  const eventId = typeof id === 'string' ? id : Array.isArray(id) ? id[0] : ''
+  const eventId = (typeof id === 'string' ? id : Array.isArray(id) ? id[0] : '') ?? ''
   const [coverVisible, setCoverVisible] = useState(true)
 
   // Use backend API via TanStack Query
@@ -63,15 +63,25 @@ export default function EventDashboard() {
     data.stats.totalGuests > 0 ? Math.round((rsvpTotal / data.stats.totalGuests) * 100) : 0
   const firstHost = data.hosts?.[0] ?? 'Anfitrião(ã)'
 
-  // calendário (apenas cabeçalho visual)
+  // calendário do mês do evento
   const eventDate = new Date(data.dateTime)
   const monthLabel = eventDate.toLocaleString('pt-BR', { month: 'long' })
   const yearLabel = eventDate.getFullYear()
+  const firstWeekday = new Date(eventDate.getFullYear(), eventDate.getMonth(), 1).getDay()
+  const daysInMonth = new Date(eventDate.getFullYear(), eventDate.getMonth() + 1, 0).getDate()
+  const calendarCells: Array<number | null> = [
+    ...Array.from({ length: firstWeekday }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+  ]
+  const budgetSub =
+    data.budget.total > 0 ? `de ${formatCurrency(data.budget.total)}` : 'sem orçamento definido'
+  const confirmedRate =
+    data.stats.totalGuests > 0 ? Math.round((data.rsvps.sim / data.stats.totalGuests) * 100) : 0
 
   // imagem de capa (substitua pela sua – aqui tem fallback)
   const coverUrl =
     (typeof window !== 'undefined' && (window as WindowWithCover).__cele_cover_url__) ||
-    '/referencias/illustrations/casamento.png'
+    '/illustrations/casamento.png'
 
 
   return (
@@ -80,18 +90,6 @@ export default function EventDashboard() {
       <div className="mx-auto grid max-w-[1400px] grid-cols-1 gap-0 lg:grid-cols-[1.1fr_0.9fr]">
         {/* COLUNA ESQUERDA — FUNDO “CINZA” (off-white) */}
         <section className="bg-[#FAF7F4] px-4 pb-8 pt-4 md:px-6 md:pt-6">
-          {/* SEARCH BAR no topo (igual ref) */}
-          <div className="mx-auto mb-4 max-w-[720px]">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="search"
-                placeholder="Search…"
-                className="w-full rounded-2xl border border-transparent bg-white/90 px-10 py-3 text-sm shadow-elevation-1 outline-none placeholder:text-muted-foreground focus:border-pastel-rose-300 focus:ring-2 focus:ring-pastel-rose-200"
-              />
-            </div>
-          </div>
-
           {/* CARD DE CAPA COM IMAGEM + SOBREPOSIÇÃO ROSE */}
           <div className="mx-auto grid max-w-[720px] gap-4">
             <div className="relative h-[220px] overflow-hidden rounded-3xl shadow-elevation-2 md:h-[260px]">
@@ -138,7 +136,12 @@ export default function EventDashboard() {
                 { k: 'Convidados', v: `${data.stats.totalGuests}`, tint: 'mint' },
                 { k: 'Confirmados', v: `${data.rsvps.sim}`, tint: 'sky' },
                 { k: 'Resposta', v: `${responseRate}%`, tint: 'lavender' },
-                { k: 'Orçamento', v: formatCurrency(data.budget.spent), tint: 'rose' },
+                {
+                  k: 'Contratado',
+                  v: formatCurrency(data.budget.spent),
+                  sub: budgetSub,
+                  tint: 'rose',
+                },
               ].map((c) => (
                 <Card
                   key={c.k}
@@ -154,7 +157,10 @@ export default function EventDashboard() {
                 >
                   <CardContent className="p-4">
                     <p className="text-xs text-muted-foreground">{c.k}</p>
-                    <p className="text-xl font-semibold">{c.v}</p>
+                    <p className="truncate text-lg font-semibold leading-tight">{c.v}</p>
+                    {'sub' in c && c.sub && (
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">{c.sub}</p>
+                    )}
                   </CardContent>
                 </Card>
               ))}
@@ -178,21 +184,23 @@ export default function EventDashboard() {
                     </div>
                   ))}
                 </div>
-                {/* Apenas linha de chips para lembrar a estética da ref */}
                 <div className="mt-2 grid grid-cols-7 gap-2">
-                  {Array.from({ length: 14 }).map((_, i) => {
-                    const isEvent = i === 9
+                  {calendarCells.map((day, i) => {
+                    const isEvent = day === eventDate.getDate()
                     return (
                       <div
                         key={i}
+                        title={isEvent ? data.title : undefined}
                         className={[
-                          'rounded-xl px-0.5 py-3 text-center text-sm',
-                          isEvent
-                            ? 'bg-pastel-rose-100 ring-2 ring-pastel-rose-300'
-                            : 'bg-[#FAF7F4]',
+                          'rounded-xl px-0.5 py-2 text-center text-sm',
+                          day === null
+                            ? ''
+                            : isEvent
+                              ? 'bg-pastel-rose-100 font-semibold ring-2 ring-pastel-rose-300'
+                              : 'bg-[#FAF7F4]',
                         ].join(' ')}
                       >
-                        {i + 1}
+                        {day ?? ''}
                       </div>
                     )
                   })}
@@ -204,11 +212,11 @@ export default function EventDashboard() {
 
         {/* COLUNA DIREITA — FUNDO BRANCO (agenda & cards) */}
         <aside className="bg-white px-4 pb-8 pt-4 md:px-6 md:pt-6 lg:rounded-tl-[56px] ">
-          {/* Cabeçalho “Today’s Schedule” + avatar/mascote */}
+          {/* Cabeçalho próximas tarefas + avatar */}
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-semibold">Today’s Schedule</h2>
-              <p className="text-sm text-muted-foreground">Quais será sua proxima tarefa?</p>
+              <h2 className="text-xl font-semibold">Próximas tarefas</h2>
+              <p className="text-sm text-muted-foreground">O que vem a seguir na organização</p>
             </div>
             <div className="text-pastel-rose-900 grid size-10 place-items-center rounded-full bg-pastel-rose-200">
               {firstHost.slice(0, 1)}
@@ -217,6 +225,14 @@ export default function EventDashboard() {
 
           {/* Lista de tarefas no estilo “chips” grandes */}
           <div className="space-y-3">
+            {data.nextTasks.length === 0 && (
+              <div className="rounded-2xl bg-[#FAF7F4] p-4 text-sm text-muted-foreground">
+                Nenhuma tarefa pendente.{' '}
+                <Link href={`/events/${eventId}/tasks`} className="font-medium text-primary underline">
+                  Criar tarefa
+                </Link>
+              </div>
+            )}
             {data.nextTasks.slice(0, 3).map((t, idx) => {
               const slaStatus = t.dueAt ? getSLABadgeColor(t.dueAt) : null
               const statusLabel =
@@ -249,7 +265,7 @@ export default function EventDashboard() {
                   {t.dueAt && (
                     <p className="mt-1 text-xs text-muted-foreground">
                       <Clock className="mr-1 inline size-3" />
-                      {formatDate(t.dueAt)} ��s {formatTime(t.dueAt)}
+                      {formatDate(t.dueAt)} às {formatTime(t.dueAt)}
                     </p>
                   )}
                 </div>
@@ -264,23 +280,23 @@ export default function EventDashboard() {
                 <p className="text-sm text-muted-foreground">Progresso do Evento</p>
                 <div className="mt-2 flex gap-6 text-sm">
                   <div>
-                    <p className="text-muted-foreground">Growth</p>
+                    <p className="text-muted-foreground">Tarefas</p>
                     <p className="font-semibold">
-                      {Math.max(0, Math.round(data.progress * 100 - 10))}%
+                      {data.tasks.completed}/{data.tasks.total}
                     </p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground">Monthly</p>
-                    <p className="font-semibold">24.6%</p>
+                    <p className="text-muted-foreground">Confirmados</p>
+                    <p className="font-semibold">{confirmedRate}%</p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground">Delay</p>
-                    <p className="font-semibold">5.41%</p>
+                    <p className="text-muted-foreground">Faltam</p>
+                    <p className="font-semibold">{Math.max(0, daysUntil)} dias</p>
                   </div>
                 </div>
               </div>
               <DonutProgress
-                percentage={Math.min(99, data.progress * 100)}
+                percentage={Math.round(Math.min(100, data.progress * 100))}
                 size={90}
                 strokeWidth={8}
               />

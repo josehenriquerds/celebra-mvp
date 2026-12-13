@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { Loader2, ChevronsUpDown, Check } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { getCsrfToken, useSession } from 'next-auth/react'
-import { Loader2, ChevronsUpDown, Check } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -11,8 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { formatDate } from '@/lib/utils'
-import { cn } from '@/lib/utils'
+import { formatDate , cn } from '@/lib/utils'
 
 interface EventSwitcherProps {
   className?: string
@@ -86,7 +85,7 @@ export function EventSwitcher({ className }: EventSwitcherProps) {
                 {currentEvent.eventDate ? formatDate(currentEvent.eventDate, 'long') : 'Data a definir'}
               </span>
             </div>
-            <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
+            <ChevronsUpDown className="size-4 text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-72 rounded-2xl bg-white/95 p-2 shadow-elevation-3">
@@ -103,12 +102,18 @@ export function EventSwitcher({ className }: EventSwitcherProps) {
                 </span>
               </span>
               {loadingEventId === event.eventId ? (
-                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                <Loader2 className="size-4 animate-spin text-muted-foreground" />
               ) : currentEventId === event.eventId ? (
-                <Check className="h-4 w-4 text-primary" />
+                <Check className="size-4 text-primary" />
               ) : null}
             </DropdownMenuItem>
           ))}
+          <DropdownMenuItem
+            onClick={() => router.push('/events/new')}
+            className="mt-1 cursor-pointer rounded-xl border-t pt-2 text-sm font-medium text-primary"
+          >
+            + Criar novo evento
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {error ? <p className="text-xs text-destructive">{error}</p> : null}

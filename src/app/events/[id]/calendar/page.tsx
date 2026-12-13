@@ -46,8 +46,10 @@ async function CalendarContent({ eventId }: { eventId: string }) {
   return <CalendarClient eventId={eventId} activities={activities} tasks={tasks} />
 }
 
-export default async function CalendarPage({ params }: { params: { id: string } }) {
-  const eventId = params.id
+export const dynamic = 'force-dynamic'
+
+export default async function CalendarPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id: eventId } = await params
 
   return (
     <Suspense fallback={<CalendarSkeleton />}>

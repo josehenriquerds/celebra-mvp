@@ -70,6 +70,11 @@ export async function middleware(req: NextRequest) {
     ? (token.roles as Array<{ eventId: string }>).map((role) => role.eventId)
     : []
 
+  // Criação de evento: basta estar logado
+  if (pathname === '/events/new') {
+    return NextResponse.next()
+  }
+
   if (matchPage) {
     const requestedEventId = matchPage[1]
 

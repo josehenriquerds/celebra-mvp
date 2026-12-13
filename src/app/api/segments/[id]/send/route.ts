@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { authorizeResource } from '@/server/api-auth'
 
 type RouteContext = { params: Promise<{ id: string }> }
 
@@ -8,6 +9,9 @@ const bodySchema = z.object({ message: z.string().trim().min(1).max(2000) })
 
 // POST /api/segments/:id/send - publica um recado no portal web dos convidados do segmento
 export async function POST(request: NextRequest, { params }: RouteContext) {
+  const denied = await authorizeResource(request, 'segment', (await params).id)
+  if (denied) return denied
+
   try {
     const { id } = await params
     const parsed = bodySchema.safeParse(await request.json())

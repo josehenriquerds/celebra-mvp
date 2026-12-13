@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  CalendarDays,
   Palette,
   Shield,
   Plug,
@@ -18,6 +19,8 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { showToast } from '@/components/ui/use-toast'
+import { EventDetailsForm } from '@/features/events/EventDetailsForm'
 
 interface Settings {
   branding: {
@@ -70,7 +73,7 @@ export default function EventSettingsPage() {
     try {
       setLoading(true)
       const res = await fetch(`/api/events/${eventId}/settings`)
-      const data = await res.json()
+      const data = (await res.json()) as { settings: Settings; templates: MessageTemplates }
       setSettings(data.settings)
       setTemplates(data.templates)
     } catch (error) {
@@ -93,13 +96,12 @@ export default function EventSettingsPage() {
         body: JSON.stringify({ settings, templates }),
       })
 
-      if (res.ok) {
-        setSaved(true)
-        setTimeout(() => setSaved(false), 3000)
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 3000)
     } catch (error) {
       console.error('Error saving settings:', error)
-      alert('Erro ao salvar configurações')
+      showToast({ title: 'Erro ao salvar configurações', variant: 'destructive' })
     } finally {
       setSaving(false)
     }
@@ -137,8 +139,12 @@ export default function EventSettingsPage() {
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="templates" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
+      <Tabs defaultValue="event" className="space-y-6">
+        <TabsList className="grid h-auto w-full grid-cols-3 md:grid-cols-6">
+          <TabsTrigger value="event">
+            <CalendarDays className="mr-2 size-4" />
+            Evento
+          </TabsTrigger>
           <TabsTrigger value="templates">
             <MessageSquare className="mr-2 size-4" />
             Templates
@@ -160,6 +166,10 @@ export default function EventSettingsPage() {
             Notificações
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="event" className="space-y-4">
+          <EventDetailsForm eventId={eventId} />
+        </TabsContent>
 
         {/* Templates Tab */}
         <TabsContent value="templates" className="space-y-4">

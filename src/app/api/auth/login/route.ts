@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { ZodError } from 'zod'
-import { authOptions } from '@/auth'
+import { issueSessionResponse } from '@/app/api/auth/_utils/session'
+import { authorizeHost } from '@/auth'
+import { assertCsrf, CsrfError } from '@/lib/auth/csrf'
+import { CredentialsAuthError, isErrorInstance } from '@/lib/errors'
+import { logger } from '@/lib/logger'
 import { normalizePhone } from '@/lib/phone'
 import {
   assertWithinRateLimit,
@@ -10,14 +14,9 @@ import {
   LockoutError,
 } from '@/lib/rate-limit'
 import { loginSchema } from '@/schemas/auth'
-import { assertCsrf, CsrfError } from '@/lib/auth/csrf'
-import { logger } from '@/lib/logger'
-import { CredentialsAuthError, isErrorInstance } from '@/lib/errors'
-import { issueSessionResponse } from '@/app/api/auth/_utils/session'
 
 function getClientIp(req: NextRequest) {
   return (
-    req.ip ||
     req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     req.headers.get('x-real-ip') ||
     '0.0.0.0'
@@ -51,21 +50,10 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const credentialsProvider = authOptions.providers.find(
-      (provider) => provider.id === 'credentials'
-    )
-
-    if (!credentialsProvider || credentialsProvider.type !== 'credentials') {
-      logger.error('Login - credentials provider missing')
-      return NextResponse.json(
-        { error: 'Configuração de autenticação inválida.' },
-        { status: 500 }
-      )
-    }
 
     let user
     try {
-      user = await credentialsProvider.authorize?.({
+      user = await authorizeHost({
         identifier,
         password: payload.password,
       })

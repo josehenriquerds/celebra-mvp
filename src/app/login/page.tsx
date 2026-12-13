@@ -134,7 +134,7 @@ export default function LoginPage() {
               placeholder="+55 27 99999-0000"
               inputMode="tel"
               autoComplete="tel"
-              className="pastel-input flex h-10 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-celebre-muted disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-celebre-brand focus-visible:ring-offset-2"
+              className="pastel-input focus-visible:ring-celebre-brand flex h-10 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-celebre-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             />
           ) : (
             <Input

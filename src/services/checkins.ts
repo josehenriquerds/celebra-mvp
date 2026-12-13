@@ -6,12 +6,21 @@
 import { api } from '@/lib/api-client'
 import type { Checkin, CreateCheckinDto } from '@/types/api'
 
+export interface CheckinGuest {
+  id: string
+  contact: { fullName: string; phone: string | null; isVip: boolean }
+  rsvp: string
+  checkin: { id: string; timestamp: string } | null
+  table: { label: string } | null
+}
+
 export interface GetCheckinsResponse {
-  checkins: Checkin[]
+  guests: CheckinGuest[]
   stats: {
     total: number
-    checked: number
-    pending: number
+    presentes: number
+    ausentes: number
+    percentPresentes: number
   }
 }
 

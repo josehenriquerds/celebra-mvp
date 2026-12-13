@@ -104,10 +104,10 @@ async function fetchGiftWithRelations(id: string) {
   })
 }
 
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const gifts = await prisma.giftRegistryItem.findMany({
-      where: { eventId: params.id },
+      where: { eventId: (await params).id },
       include: giftWithRelationsInclude,
       orderBy: { createdAt: 'desc' },
     })
@@ -119,7 +119,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
   }
 }
 
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const body = await request.json()
     const payload = giftCreateSchema.parse(body)
@@ -136,7 +136,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       }
 
       const overrides = buildGiftOverrides(payload)
-      const { gift, offer } = await createGiftWithPrimaryOffer(params.id, scraped, overrides)
+      const { gift, offer } = await createGiftWithPrimaryOffer((await params).id, scraped, overrides)
       const enrichedGift = await fetchGiftWithRelations(gift.id)
 
       return NextResponse.json(
@@ -154,7 +154,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
     const gift = await prisma.giftRegistryItem.create({
       data: {
-        eventId: params.id,
+        eventId: (await params).id,
         title: payload.title,
         description: payload.description,
         link: payload.link,

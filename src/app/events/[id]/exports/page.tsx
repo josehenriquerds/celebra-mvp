@@ -18,6 +18,7 @@ import * as XLSX from 'xlsx'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import 'jspdf-autotable'
+import { showToast } from '@/components/ui/use-toast'
 
 declare module 'jspdf' {
   interface jsPDF {
@@ -124,7 +125,7 @@ export default function ExportsPage() {
       doc.save(`convidados-${eventId}-${Date.now()}.pdf`)
     } catch (error) {
       console.error('Error exporting PDF:', error)
-      alert('Erro ao exportar PDF')
+      showToast({ title: 'Erro ao exportar PDF', variant: 'destructive' })
     } finally {
       setLoading(null)
     }
@@ -207,7 +208,7 @@ export default function ExportsPage() {
       XLSX.writeFile(wb, `evento-completo-${eventId}-${Date.now()}.xlsx`)
     } catch (error) {
       console.error('Error exporting Excel:', error)
-      alert('Erro ao exportar Excel')
+      showToast({ title: 'Erro ao exportar Excel', variant: 'destructive' })
     } finally {
       setLoading(null)
     }
@@ -268,7 +269,7 @@ export default function ExportsPage() {
       doc.save(`etiquetas-${eventId}-${Date.now()}.pdf`)
     } catch (error) {
       console.error('Error exporting labels:', error)
-      alert('Erro ao exportar etiquetas')
+      showToast({ title: 'Erro ao exportar etiquetas', variant: 'destructive' })
     } finally {
       setLoading(null)
     }
@@ -321,7 +322,7 @@ export default function ExportsPage() {
       doc.save(`qrcodes-${eventId}-${Date.now()}.pdf`)
     } catch (error) {
       console.error('Error exporting QR codes:', error)
-      alert('Erro ao exportar QR codes')
+      showToast({ title: 'Erro ao exportar QR codes', variant: 'destructive' })
     } finally {
       setLoading(null)
     }

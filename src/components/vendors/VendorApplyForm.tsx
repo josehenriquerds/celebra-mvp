@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { showToast } from '@/components/ui/use-toast'
 import {
   vendorApplySchema,
   type VendorApplyInput,
@@ -63,11 +64,11 @@ export function VendorApplyForm() {
       if (res.ok) {
         setSuccess(true)
       } else {
-        alert(result.error || 'Erro ao enviar cadastro')
+        showToast({ title: result.error || 'Erro ao enviar cadastro', variant: 'destructive' })
       }
     } catch (error) {
       console.error('Submit error:', error)
-      alert('Erro ao enviar cadastro. Tente novamente.')
+      showToast({ title: 'Erro ao enviar cadastro. Tente novamente.', variant: 'destructive' })
     } finally {
       setIsSubmitting(false)
     }

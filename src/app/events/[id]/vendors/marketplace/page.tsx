@@ -1,17 +1,17 @@
 'use client'
 
-import { useState, useMemo } from 'react'
 import { ArrowLeft, Search, Filter, Grid3x3, List, Star, TrendingUp, Users } from 'lucide-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
+import { useState, useMemo } from 'react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Badge } from '@/components/ui/badge'
 import { VendorMarketplaceCard } from '@/features/vendors/components/VendorMarketplaceCard'
-import { vendorCategories } from '@/lib/validations/vendor'
 import { cn } from '@/lib/utils'
+import { vendorCategories } from '@/lib/validations/vendor'
 
 // Dados mockados - substituir pela API real
 const MOCK_VENDORS = [
@@ -235,7 +235,7 @@ export default function VendorMarketplacePage() {
 
       {/* Stats Row */}
       <div className="border-b bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl p-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <Card>
               <CardContent className="p-4">
@@ -344,7 +344,7 @@ export default function VendorMarketplacePage() {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
-                className="rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-celebre-brand"
+                className="focus:ring-celebre-brand rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2"
               >
                 <option value="relevance">Mais Relevantes</option>
                 <option value="price-asc">Menor Preço</option>
@@ -420,7 +420,7 @@ export default function VendorMarketplacePage() {
                     <select
                       value={minRating}
                       onChange={(e) => setMinRating(parseFloat(e.target.value))}
-                      className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-celebre-brand"
+                      className="focus:ring-celebre-brand w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2"
                     >
                       <option value={0}>Todas</option>
                       <option value={4.5}>4.5+ ⭐</option>
@@ -437,7 +437,7 @@ export default function VendorMarketplacePage() {
                         type="checkbox"
                         checked={showOnlyFavorites}
                         onChange={(e) => setShowOnlyFavorites(e.target.checked)}
-                        className="size-4 rounded border-gray-300 text-celebre-brand focus:ring-celebre-brand"
+                        className="text-celebre-brand focus:ring-celebre-brand size-4 rounded border-gray-300"
                       />
                       <span className="text-sm font-medium text-celebre-ink">
                         Apenas Favoritos

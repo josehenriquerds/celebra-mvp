@@ -1,5 +1,5 @@
-import type { Session } from 'next-auth'
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime'
+import type { Session } from 'next-auth'
 
 export function redirectAfterLogin(router: AppRouterInstance, session: Session | null | undefined) {
   if (!session) {
@@ -8,6 +8,12 @@ export function redirectAfterLogin(router: AppRouterInstance, session: Session |
   }
 
   const roles = session.roles ?? []
+
+  // Conta nova, ainda sem evento: vai direto criar o primeiro
+  if (roles.length === 0) {
+    router.replace('/events/new')
+    return
+  }
 
   if (session.currentEventId) {
     router.replace(`/events/${session.currentEventId}`)

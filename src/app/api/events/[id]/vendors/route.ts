@@ -2,10 +2,10 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
 // GET /api/events/:id/vendors - List all vendors for event
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const vendors = await prisma.vendor.findMany({
-      where: { eventId: params.id },
+      where: { eventId: (await params).id },
       include: {
         _count: {
           select: { tasks: true },
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 }
 
 // POST /api/events/:id/vendors - Create new vendor
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const body = await request.json()
     const {
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
     const vendor = await prisma.vendor.create({
       data: {
-        eventId: params.id,
+        eventId: (await params).id,
         name,
         phone: phone || contact || '',
         category,

@@ -1,13 +1,17 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { vendorStatusChangeSchema } from '@/lib/validations/vendor'
+import { authorizePlatformAdmin } from '@/server/api-auth'
 import type { VendorPartnerStatus, VendorStatusAction } from '@prisma/client'
 
 /**
  * POST /api/vendor-partners/:id/status
  * Altera status do vendor (aprovar/reprovar/suspender)
  */
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await authorizePlatformAdmin(request)
+  if (denied) return denied
+
   try {
     const body = await request.json()
 
@@ -16,7 +20,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
     // Buscar vendor
     const vendor = await prisma.vendorPartner.findUnique({
-      where: { id: params.id },
+      where: { id: (await params).id },
     })
 
     if (!vendor) {
@@ -50,14 +54,14 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
     // Atualizar status
     const updated = await prisma.vendorPartner.update({
-      where: { id: params.id },
+      where: { id: (await params).id },
       data: { status: newStatus },
     })
 
     // Log da mudança de status
     await prisma.vendorStatusLog.create({
       data: {
-        vendorId: params.id,
+        vendorId: (await params).id,
         action: actionLog,
         actorUserId: validated.actorUserId || null,
         reason: validated.reason || null,
@@ -66,7 +70,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
     // TODO: Disparar webhook n8n de acordo com a ação
     if (validated.action === 'approve') {
-      // triggerN8nWebhook('vendor_approved', { vendorId: params.id, slug: updated.slug });
+      // triggerN8nWebhook('vendor_approved', { vendorId: (await params).id, slug: updated.slug });
     }
 
     return NextResponse.json({

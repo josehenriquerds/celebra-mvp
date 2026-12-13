@@ -50,7 +50,7 @@ export async function generateMetadata({
 }: {
   params: { slug: string }
 }): Promise<Metadata> {
-  const vendor = await getVendorData(params.slug)
+  const vendor = await getVendorData((await params).slug)
 
   if (!vendor) {
     return {
@@ -69,8 +69,8 @@ export async function generateMetadata({
   }
 }
 
-export default async function VendorPortfolioPage({ params }: { params: { slug: string } }) {
-  const vendor = await getVendorData(params.slug)
+export default async function VendorPortfolioPage({ params }: { params: Promise<{ slug: string }> }) {
+  const vendor = await getVendorData((await params).slug)
 
   if (!vendor) {
     notFound()

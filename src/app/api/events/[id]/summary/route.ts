@@ -3,9 +3,9 @@ import { prisma } from '@/lib/prisma'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const eventId = params.id
+    const eventId = (await params).id
 
     // Fetch event details
     const event = await prisma.event.findUnique({
@@ -89,6 +89,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
         percentSpent: event.budgetTotal > 0 ? (spent / event.budgetTotal) * 100 : 0,
       },
       progress: Math.round(progress * 100) / 100,
+      tasks: { total: allTasks, completed: completedTasks },
       nextTasks,
       stats: {
         totalGuests: event.guests.length,

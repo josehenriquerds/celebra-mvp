@@ -2,15 +2,16 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { vendorUpdateSchema } from '@/lib/validations/vendor'
 import { calculateProfileScore, normalizeInstagramHandle } from '@/lib/vendor-utils'
+import { authorizePlatformAdmin } from '@/server/api-auth'
 
 /**
  * GET /api/vendor-partners/:id
  * Busca vendor partner por ID (CRM)
  */
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const vendor = await prisma.vendorPartner.findUnique({
-      where: { id: params.id },
+      where: { id: (await params).id },
       include: {
         media: {
           orderBy: { sortOrder: 'asc' },
@@ -57,7 +58,10 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
  * PATCH /api/vendor-partners/:id
  * Atualiza vendor (admin ou dono)
  */
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await authorizePlatformAdmin(request)
+  if (denied) return denied
+
   try {
     const body = await request.json()
 
@@ -66,7 +70,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
     // Buscar vendor existente
     const existing = await prisma.vendorPartner.findUnique({
-      where: { id: params.id },
+      where: { id: (await params).id },
       include: { media: true },
     })
 
@@ -82,7 +86,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
     // Atualizar
     const updated = await prisma.vendorPartner.update({
-      where: { id: params.id },
+      where: { id: (await params).id },
       data: {
         ...(validated.companyName && { companyName: validated.companyName }),
         ...(validated.contactName && { contactName: validated.contactName }),
@@ -113,14 +117,14 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     // Recalcular score
     const newScore = calculateProfileScore(updated)
     await prisma.vendorPartner.update({
-      where: { id: params.id },
+      where: { id: (await params).id },
       data: { profileScore: newScore },
     })
 
     // Log da atualização
     await prisma.vendorStatusLog.create({
       data: {
-        vendorId: params.id,
+        vendorId: (await params).id,
         action: 'updated',
         actorUserId: body.actorUserId || null,
         reason: 'Dados atualizados',
@@ -146,10 +150,13 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
  * DELETE /api/vendor-partners/:id
  * Remove vendor (LGPD)
  */
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await authorizePlatformAdmin(request)
+  if (denied) return denied
+
   try {
     await prisma.vendorPartner.delete({
-      where: { id: params.id },
+      where: { id: (await params).id },
     })
 
     return NextResponse.json({

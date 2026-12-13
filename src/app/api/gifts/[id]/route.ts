@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { authorizeResource } from '@/server/api-auth'
 import { GiftScraperError } from '@/server/gifts/scraper'
 import type { NextRequest } from 'next/server'
 
@@ -71,7 +72,10 @@ async function updatePrimaryOffer(
   })
 }
 
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await authorizeResource(request, 'gift', (await params).id)
+  if (denied) return denied
+
   try {
     const body = await request.json()
     const payload = giftUpdateSchema.parse(body)
@@ -101,7 +105,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
     const updatedGift = await prisma.$transaction(async (tx) => {
       const gift = await tx.giftRegistryItem.update({
-        where: { id: params.id },
+        where: { id: (await params).id },
         data: updateData,
       })
 
@@ -140,10 +144,13 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await authorizeResource(request, 'gift', (await params).id)
+  if (denied) return denied
+
   try {
     await prisma.giftRegistryItem.delete({
-      where: { id: params.id },
+      where: { id: (await params).id },
     })
 
     return NextResponse.json({ success: true })

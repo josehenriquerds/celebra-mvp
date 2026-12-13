@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto'
-import NextAuth, { getServerSession, type AuthOptions } from 'next-auth'
+import NextAuth, { getServerSession, type AuthOptions, type User } from 'next-auth'
 import Credentials from 'next-auth/providers/credentials'
 import { verifyPassword } from '@/lib/auth/password'
 import { CredentialsAuthError } from '@/lib/errors'
@@ -15,6 +15,103 @@ export interface HostSessionInfo {
   eventDate: string
 }
 
+/**
+ * Valida telefone/e-mail + senha e devolve o anfitrião com seus eventos.
+ * Exportada porque o NextAuth v4 expõe em `provider.authorize` um stub que sempre
+ * devolve null; as rotas próprias de login/cadastro devem chamar esta função.
+ */
+export async function authorizeHost(
+  credentials: Record<'identifier' | 'password', string> | undefined
+) {
+  const identifierRaw = credentials?.identifier?.trim()
+  const password = credentials?.password
+
+  if (!identifierRaw || !password) {
+    throw new CredentialsAuthError('Informe telefone/e-mail e senha')
+  }
+
+  const isEmail = identifierRaw.includes('@')
+  const normalizedEmail = isEmail ? identifierRaw.toLowerCase() : null
+  const normalizedPhone = isEmail ? null : normalizePhone(identifierRaw)
+  const rateLimitKey = normalizedPhone ?? normalizedEmail ?? identifierRaw
+
+  const host = await (isEmail
+    ? prisma.host.findFirst({
+        where: { email: normalizedEmail ?? undefined },
+        include: {
+          events: {
+            include: {
+              event: {
+                select: {
+                  id: true,
+                  title: true,
+                  dateTime: true,
+                },
+              },
+            },
+          },
+        },
+      })
+    : prisma.host.findUnique({
+        where: { phoneNormalized: normalizedPhone ?? undefined },
+        include: {
+          events: {
+            include: {
+              event: {
+                select: {
+                  id: true,
+                  title: true,
+                  dateTime: true,
+                },
+              },
+            },
+          },
+        },
+      }))
+
+  if (!host || !host.passwordHash) {
+    throw new CredentialsAuthError('Credenciais inválidas')
+  }
+
+  const passwordValid = await verifyPassword(password, host.passwordHash)
+  if (!passwordValid) {
+    throw new CredentialsAuthError('Credenciais inválidas')
+  }
+
+  await prisma.host.update({
+    where: { id: host.id },
+    data: {
+      lastLoginAt: new Date(),
+    },
+  })
+
+  clearAuthFailures(`auth:${rateLimitKey}`)
+
+  const roles: HostSessionInfo[] = host.events.map((membership) => ({
+    eventId: membership.eventId,
+    role: membership.role,
+    eventTitle: membership.event.title,
+    eventDate: membership.event.dateTime.toISOString(),
+  }))
+
+  logger.info('Host authenticated', {
+    hostId: host.id,
+    identifier: isEmail ? normalizedEmail : normalizedPhone,
+    roles: roles.length,
+  })
+
+  return {
+    id: host.id,
+    name: host.name,
+    email: host.email,
+    phone: host.phone,
+    phoneNormalized: host.phoneNormalized ?? normalizedPhone ?? null,
+    roles,
+    currentEventId: roles[0]?.eventId ?? null,
+    phoneVerifiedAt: host.phoneVerifiedAt?.toISOString() ?? null,
+  }
+}
+
 export const authOptions: AuthOptions = {
   cookies: {},
   session: {
@@ -27,95 +124,7 @@ export const authOptions: AuthOptions = {
         identifier: { label: 'Telefone ou e-mail', type: 'text' },
         password: { label: 'Senha', type: 'password' },
       },
-      authorize: async (credentials) => {
-        const identifierRaw = credentials?.identifier?.trim()
-        const password = credentials?.password
-
-        if (!identifierRaw || !password) {
-          throw new CredentialsAuthError('Informe telefone/e-mail e senha')
-        }
-
-        const isEmail = identifierRaw.includes('@')
-        const normalizedEmail = isEmail ? identifierRaw.toLowerCase() : null
-        const normalizedPhone = isEmail ? null : normalizePhone(identifierRaw)
-        const rateLimitKey = normalizedPhone ?? normalizedEmail ?? identifierRaw
-
-        const host = await (isEmail
-          ? prisma.host.findFirst({
-              where: { email: normalizedEmail ?? undefined },
-              include: {
-                events: {
-                  include: {
-                    event: {
-                      select: {
-                        id: true,
-                        title: true,
-                        dateTime: true,
-                      },
-                    },
-                  },
-                },
-              },
-            })
-          : prisma.host.findUnique({
-              where: { phoneNormalized: normalizedPhone ?? undefined },
-              include: {
-                events: {
-                  include: {
-                    event: {
-                      select: {
-                        id: true,
-                        title: true,
-                        dateTime: true,
-                      },
-                    },
-                  },
-                },
-              },
-            }))
-
-        if (!host || !host.passwordHash) {
-          throw new CredentialsAuthError('Credenciais inválidas')
-        }
-
-        const passwordValid = await verifyPassword(password, host.passwordHash)
-        if (!passwordValid) {
-          throw new CredentialsAuthError('Credenciais inválidas')
-        }
-
-        await prisma.host.update({
-          where: { id: host.id },
-          data: {
-            lastLoginAt: new Date(),
-          },
-        })
-
-        clearAuthFailures(`auth:${rateLimitKey}`)
-
-        const roles: HostSessionInfo[] = host.events.map((membership) => ({
-          eventId: membership.eventId,
-          role: membership.role,
-          eventTitle: membership.event.title,
-          eventDate: membership.event.dateTime.toISOString(),
-        }))
-
-        logger.info('Host authenticated', {
-          hostId: host.id,
-          identifier: isEmail ? normalizedEmail : normalizedPhone,
-          roles: roles.length,
-        })
-
-        return {
-          id: host.id,
-          name: host.name,
-          email: host.email,
-          phone: host.phone,
-          phoneNormalized: host.phoneNormalized ?? normalizedPhone ?? null,
-          roles,
-          currentEventId: roles[0]?.eventId ?? null,
-          phoneVerifiedAt: host.phoneVerifiedAt?.toISOString() ?? null,
-        }
-      },
+      authorize: async (credentials) => (await authorizeHost(credentials)) as unknown as User,
     }),
   ],
   callbacks: {

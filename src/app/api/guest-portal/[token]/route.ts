@@ -2,21 +2,13 @@ import { type Prisma } from '@prisma/client'
 import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { restrictionsToText } from '@/lib/restrictions'
 import { findGuestIdByToken } from '@/server/guest-portal'
+import { removeGuestFromEvent } from '@/server/guest-removal'
 
 export const dynamic = 'force-dynamic'
 
 type RouteContext = { params: Promise<{ token: string }> }
-
-function restrictionsNote(value: Prisma.JsonValue | null): string {
-  if (!value) return ''
-  if (typeof value === 'string') return value
-  if (typeof value === 'object' && !Array.isArray(value)) {
-    const note = (value as Record<string, unknown>).note
-    return typeof note === 'string' ? note : ''
-  }
-  return ''
-}
 
 // GET /api/guest-portal/:token - dados do convite para o convidado
 export async function GET(_request: NextRequest, { params }: RouteContext) {
@@ -111,7 +103,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
         contact: {
           fullName: guest.contact.fullName,
           email: guest.contact.email,
-          restrictions: restrictionsNote(guest.contact.restrictionsJson),
+          restrictions: restrictionsToText(guest.contact.restrictionsJson),
         },
         household: guest.contact.household
           ? { label: guest.contact.household.label, size: guest.contact.household.sizeCached }
@@ -245,48 +237,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteContext) {
       select: { id: true, contactId: true, eventId: true },
     })
 
-    await prisma.$transaction(async (tx) => {
-      // Libera os presentes reservados por este convidado
-      const reservations = await tx.giftReservation.findMany({ where: { guestId } })
-      for (const reservation of reservations) {
-        await tx.giftRegistryItem.update({
-          where: { id: reservation.giftId },
-          data: { reservedQuantity: { decrement: 1 }, status: 'disponivel' },
-        })
-      }
-
-      await tx.seatAssignment.deleteMany({ where: { guestId } })
-      await tx.checkin.deleteMany({ where: { guestId } })
-      await tx.guestTag.deleteMany({ where: { guestId } })
-      await tx.giftPurchase.updateMany({ where: { guestId }, data: { guestId: null } })
-      await tx.timelineEntry.deleteMany({ where: { eventId: guest.eventId, refId: guestId } })
-      await tx.interaction.deleteMany({
-        where: { eventId: guest.eventId, contactId: guest.contactId },
-      })
-      await tx.engagementScore.deleteMany({
-        where: { eventId: guest.eventId, contactId: guest.contactId },
-      })
-      await tx.guest.delete({ where: { id: guestId } })
-
-      const otherGuests = await tx.guest.count({ where: { contactId: guest.contactId } })
-      if (otherGuests === 0) {
-        await tx.giftRegistryItem.updateMany({
-          where: { buyerContactId: guest.contactId },
-          data: { buyerContactId: null },
-        })
-        await tx.consentLog.deleteMany({ where: { contactId: guest.contactId } })
-        await tx.contact.delete({ where: { id: guest.contactId } })
-      } else {
-        await tx.consentLog.create({
-          data: {
-            contactId: guest.contactId,
-            source: 'portal',
-            action: 'opt_out',
-            text: 'Convidado solicitou exclusão dos dados deste evento pelo portal',
-          },
-        })
-      }
-    })
+    await removeGuestFromEvent(guest, { requestedBy: 'guest' })
 
     return NextResponse.json({ success: true })
   } catch (error) {

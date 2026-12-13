@@ -1,22 +1,21 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { prisma } from '@/lib/prisma'
+import { ZodError } from 'zod'
+import { issueSessionResponse } from '@/app/api/auth/_utils/session'
+import { authorizeHost } from '@/auth'
 import { assertCsrf, CsrfError } from '@/lib/auth/csrf'
-import { normalizePhone } from '@/lib/phone'
 import { hashPassword } from '@/lib/auth/password'
+import { CredentialsAuthError, isErrorInstance } from '@/lib/errors'
+import { logger } from '@/lib/logger'
+import { normalizePhone } from '@/lib/phone'
+import { prisma } from '@/lib/prisma'
 import {
   assertWithinRateLimit,
   RateLimitError,
 } from '@/lib/rate-limit'
 import { signupSchema } from '@/schemas/auth'
-import { issueSessionResponse } from '@/app/api/auth/_utils/session'
-import { authOptions } from '@/auth'
-import { logger } from '@/lib/logger'
-import { CredentialsAuthError, isErrorInstance } from '@/lib/errors'
-import { ZodError } from 'zod'
 
 function getClientIp(req: NextRequest) {
   return (
-    req.ip ||
     req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     req.headers.get('x-real-ip') ||
     '0.0.0.0'
@@ -82,19 +81,8 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    const credentialsProvider = authOptions.providers.find(
-      (provider) => provider.id === 'credentials'
-    )
 
-    if (!credentialsProvider || credentialsProvider.type !== 'credentials') {
-      logger.error('Signup - credentials provider missing')
-      return NextResponse.json(
-        { error: 'Configuração de autenticação inválida.' },
-        { status: 500 }
-      )
-    }
-
-    const user = await credentialsProvider.authorize?.({
+    const user = await authorizeHost({
       identifier: normalizedPhone,
       password: payload.password,
     })

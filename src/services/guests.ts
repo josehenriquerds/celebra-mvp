@@ -21,6 +21,65 @@ export interface GetGuestsParams {
   limit?: number
 }
 
+/** Formato retornado por GET /api/guests/:id (visão 360° do convidado) */
+export interface GuestProfile {
+  id: string
+  eventId: string
+  eventTitle: string
+  contact: {
+    id: string
+    fullName: string
+    phone: string | null
+    email: string | null
+    relation: string
+    isVip: boolean
+    notes: string | null
+    restrictions: string
+  }
+  household: { id: string; label: string; size: number } | null
+  inviteStatus: string
+  rsvp: 'pendente' | 'sim' | 'nao' | 'talvez'
+  seats: number
+  children: number
+  transportNeeded: boolean
+  optOut: boolean
+  engagementScore: {
+    value: number
+    tier: 'bronze' | 'prata' | 'ouro'
+    updatedAt: string
+  } | null
+  seatAssignment: {
+    table: { id: string; label: string; zone: string | null }
+    seat: { id: string; index: number }
+    locked: boolean
+  } | null
+  interactions: Array<{
+    id: string
+    channel: string
+    kind: string
+    occurredAt: string
+    payload: unknown
+  }>
+  checkins: Array<{ id: string; atGate: string | null; timestamp: string }>
+  gifts: Array<{ id: string; title: string; price: number | null; status: string }>
+  consentLogs: Array<{
+    id: string
+    source: string
+    action: string
+    text: string
+    createdAt: string
+  }>
+}
+
+export interface GuestTimelineItem {
+  id: string
+  type: string
+  source: 'timeline' | 'interaction' | 'checkin' | 'gift'
+  title: string
+  description?: string | null
+  occurredAt: string
+}
+
 export const guestsService = {
   /**
    * Get all guests for an event
@@ -31,7 +90,7 @@ export const guestsService = {
   /**
    * Get specific guest by ID
    */
-  getGuest: (guestId: string) => api.get<Guest>(`/guests/${guestId}`),
+  getGuest: (guestId: string) => api.get<GuestProfile>(`/guests/${guestId}`),
 
   /**
    * Create new guest
@@ -62,6 +121,8 @@ export const guestsService = {
   /**
    * Get guest timeline
    */
-  getGuestTimeline: (guestId: string) =>
-    api.get<TimelineEntry[]>(`/guests/${guestId}/timeline`),
+  getGuestTimeline: async (guestId: string) => {
+    const data = await api.get<{ timeline: GuestTimelineItem[] }>(`/guests/${guestId}/timeline`)
+    return data.timeline ?? []
+  },
 }

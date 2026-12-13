@@ -4,9 +4,9 @@ import { prisma } from '@/lib/prisma'
 export const dynamic = 'force-dynamic'
 
 // GET: Fetch all groups for event with guest counts
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const eventId = params.id
+    const eventId = (await params).id
 
     const groups = await prisma.segmentTag.findMany({
       where: {
@@ -35,9 +35,9 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 }
 
 // POST: Create a new group
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const eventId = params.id
+    const eventId = (await params).id
     const body = await request.json()
     const { name } = body
 

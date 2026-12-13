@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { showToast } from '@/components/ui/use-toast'
 
 interface VendorPartner {
   id: string
@@ -92,14 +93,14 @@ export default function VendorCRMPage() {
       })
 
       if (res.ok) {
-        alert('Status atualizado com sucesso!')
+        showToast({ title: 'Status atualizado com sucesso!' })
         fetchVendors()
       } else {
-        alert('Erro ao atualizar status')
+        showToast({ title: 'Erro ao atualizar status', variant: 'destructive' })
       }
     } catch (error) {
       console.error('Error changing status:', error)
-      alert('Erro ao atualizar status')
+      showToast({ title: 'Erro ao atualizar status', variant: 'destructive' })
     }
   }
 

@@ -82,12 +82,12 @@ export default function SignupPage() {
         // Fallback: tenta fazer login com as credenciais fornecidas
         const signInResult = await signIn('credentials', {
           redirect: false,
-          phone: values.phone,
+          identifier: values.phone,
           password: values.password,
         })
 
         if (signInResult?.ok) {
-          router.push('/dashboard')
+          router.push('/events/new')
         } else {
           // Se falhou, redireciona para login manual
           router.push('/login')
@@ -145,7 +145,7 @@ export default function SignupPage() {
             placeholder="+55 27 99999-0000"
             inputMode="tel"
             autoComplete="tel"
-            className="pastel-input flex h-10 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-celebre-muted disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-celebre-brand focus-visible:ring-offset-2"
+            className="pastel-input focus-visible:ring-celebre-brand flex h-10 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-celebre-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
           />
           {form.formState.errors.phone ? (
             <p className="text-sm text-destructive">{form.formState.errors.phone.message}</p>
