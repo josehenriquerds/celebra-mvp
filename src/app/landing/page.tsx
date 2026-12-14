@@ -21,8 +21,8 @@ import { Hero } from '@/components/ui/hero'
 const features = [
   {
     icon: MessageCircle,
-    title: 'Convites pelo WhatsApp',
-    desc: 'Crie e envie convites sofisticados diretamente pelo WhatsApp com respostas instantâneas.',
+    title: 'Convite digital com RSVP',
+    desc: 'Cada convidado recebe um link próprio para confirmar presença, ver o local e escolher presentes.',
   },
   {
     icon: Gift,
@@ -162,7 +162,7 @@ export default function LandingPage() {
                 </div>
                 <div className="flex items-center gap-3">
                   <CheckCircle className="size-5 text-pastel-mint-500" />
-                  <span className="text-sm">Convites pelo WhatsApp</span>
+                  <span className="text-sm">Convite digital com RSVP</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <CheckCircle className="size-5 text-pastel-mint-500" />

@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server'
+import { authorizeResource } from '@/server/api-auth'
 import { refreshOfferFromSource } from '@/server/gifts/offers'
 import { GiftScraperError } from '@/server/gifts/scraper'
 import type { NextRequest } from 'next/server'
 
-export async function POST(request: NextRequest, { params }: { params: { offerId: string } }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ offerId: string }> }) {
+  const denied = await authorizeResource(request, 'giftOffer', (await params).offerId)
+  if (denied) return denied
+
   try {
-    const offer = await refreshOfferFromSource(params.offerId)
+    const offer = await refreshOfferFromSource((await params).offerId)
     return NextResponse.json(offer)
   } catch (error) {
     if (error instanceof GiftScraperError) {

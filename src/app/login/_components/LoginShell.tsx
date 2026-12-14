@@ -11,7 +11,7 @@ interface LoginShellProps {
 
 export function LoginShell({ title, description, children, footer }: LoginShellProps) {
   return (
-    <div className="animated-gradient-bg px-2 py-2">
+    <div className="animated-gradient-bg p-2">
       
       <Card className="login-card flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border-none bg-white/95 shadow-2xl backdrop-blur-xl">
         <CardHeader className="shrink-0 space-y-2 pb-4 pt-8 text-center">
@@ -30,7 +30,7 @@ export function LoginShell({ title, description, children, footer }: LoginShellP
             <CardDescription className="text-sm text-gray-600">{description}</CardDescription>
           ) : null}
         </CardHeader>
-        <CardContent className="flex-1 space-y-5 overflow-y-auto px-6 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
+        <CardContent className="scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent flex-1 space-y-5 overflow-y-auto px-6">
           {children}
         </CardContent>
         {footer ? (

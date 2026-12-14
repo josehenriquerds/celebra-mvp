@@ -1,27 +1,11 @@
-import crypto from 'crypto'
 import { type NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-
-function generateToken(guestId: string): string {
-  return crypto
-    .createHash('sha256')
-    .update(guestId + process.env.NEXTAUTH_SECRET)
-    .digest('hex')
-    .substring(0, 32)
-}
-
-async function findGuestByToken(token: string) {
-  const allGuests = await prisma.guest.findMany({ select: { id: true } })
-  for (const guest of allGuests) {
-    if (generateToken(guest.id) === token) return guest.id
-  }
-  return null
-}
+import { findGuestIdByToken } from '@/server/guest-portal'
 
 // GET /api/guest-portal/:token/export - Export all guest data
-export async function GET(request: NextRequest, { params }: { params: { token: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   try {
-    const guestId = await findGuestByToken(params.token)
+    const guestId = await findGuestIdByToken((await params).token)
 
     if (!guestId) {
       return NextResponse.json({ error: 'Invalid token' }, { status: 404 })

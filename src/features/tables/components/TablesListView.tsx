@@ -4,8 +4,8 @@ import { Edit2, Trash2, Users } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { cn } from '@/lib/utils'
 import { TABLE_TYPE_CONFIG, getGuestIconEmoji } from '@/lib/guest-icons'
+import { cn } from '@/lib/utils'
 import type { Table } from '@/schemas'
 
 interface TablesListViewProps {
@@ -23,7 +23,7 @@ export function TablesListView({ tables, onEditTable, onDeleteTable }: TablesLis
             <Users className="mx-auto mb-4 size-12 text-celebre-muted" />
             <p className="text-lg font-medium text-celebre-ink">Nenhuma mesa criada</p>
             <p className="mt-1 text-sm text-celebre-muted">
-              Clique em "Nova Mesa" para começar a organizar seus convidados
+              Clique em “Nova Mesa” para começar a organizar seus convidados
             </p>
           </div>
         </CardContent>

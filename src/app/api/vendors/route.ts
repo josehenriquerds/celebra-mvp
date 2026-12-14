@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { vendorListSchema } from '@/lib/validations/vendor'
+import { authorizePlatformAdmin } from '@/server/api-auth'
 import type { Prisma } from '@prisma/client'
 
 export const dynamic = 'force-dynamic'
@@ -10,6 +11,9 @@ export const dynamic = 'force-dynamic'
  * Listagem de vendors com filtros (CRM)
  */
 export async function GET(request: NextRequest) {
+  const denied = await authorizePlatformAdmin(request)
+  if (denied) return denied
+
   try {
     const searchParams = request.nextUrl.searchParams
 

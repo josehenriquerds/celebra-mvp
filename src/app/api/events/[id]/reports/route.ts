@@ -1,9 +1,9 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const eventId = params.id
+    const eventId = (await params).id
 
     // 1. RSVP vs Presença
     const [totalGuests, rsvpSim, checkins] = await Promise.all([

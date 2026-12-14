@@ -4,6 +4,28 @@
  */
 
 import 'server-only'
+import { cookies, headers as requestHeaders } from 'next/headers'
+
+/**
+ * Resolve a URL absoluta da própria aplicação e os cookies da requisição atual,
+ * para que chamadas de Server Components às rotas /api passem pela mesma
+ * autenticação do usuário.
+ */
+async function resolveRequestContext(path: string) {
+  const explicitBase = process.env.NEXT_PUBLIC_API_URL
+  let base = explicitBase && /^https?:\/\//.test(explicitBase) ? explicitBase : ''
+  if (!base) {
+    const h = await requestHeaders()
+    const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000'
+    const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https')
+    base = `${proto}://${host}`
+  }
+  const cookieHeader = (await cookies())
+    .getAll()
+    .map((c) => `${c.name}=${c.value}`)
+    .join('; ')
+  return { url: `${base.replace(/\/$/, '')}${path}`, cookieHeader }
+}
 
 export interface ApiGetOptions {
   nextTags?: string[]
@@ -20,18 +42,19 @@ export async function apiGet<T>(
   init?: RequestInit,
   { nextTags = [], revalidate = 30, headers }: ApiGetOptions = {}
 ): Promise<T> {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || ''
-  const url = `${baseUrl}${path}`
+  const { url, cookieHeader } = await resolveRequestContext(path)
 
   try {
     const res = await fetch(url, {
       ...init,
       headers: {
         'Content-Type': 'application/json',
+        ...(cookieHeader ? { cookie: cookieHeader } : {}),
         ...headers,
         ...init?.headers,
       },
-      next: { tags: nextTags, revalidate },
+      // Dados autenticados são por usuário: não entram no cache compartilhado
+      ...(cookieHeader ? { cache: 'no-store' as const } : { next: { tags: nextTags, revalidate } }),
     })
 
     if (!res.ok) {
@@ -53,18 +76,18 @@ export async function apiPost<T, D = unknown>(
   data: D,
   init?: RequestInit
 ): Promise<T> {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || ''
-  const url = `${baseUrl}${path}`
+  const { url, cookieHeader } = await resolveRequestContext(path)
 
   try {
     const res = await fetch(url, {
       method: 'POST',
+      ...init,
       headers: {
         'Content-Type': 'application/json',
+        ...(cookieHeader ? { cookie: cookieHeader } : {}),
         ...init?.headers,
       },
       body: JSON.stringify(data),
-      ...init,
     })
 
     if (!res.ok) {

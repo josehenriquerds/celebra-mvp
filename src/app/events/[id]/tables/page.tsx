@@ -35,6 +35,7 @@ import {
   TableLayoutToolbar,
 } from '@/features/tables/components'
 import { ExportCanvas } from '@/features/tables/components/ExportCanvas'
+import { useTablePlannerWithCache } from '@/features/tables/hooks'
 import {
   useAssignGuestToSeat,
   useCreateTable,
@@ -42,7 +43,6 @@ import {
   useUnassignGuestFromSeat,
   useUpdateTable,
 } from '@/features/tables/hooks/useTables'
-import { useTablePlannerWithCache } from '@/features/tables/hooks'
 import { createPlannerSelector, getPlannerStore } from '@/features/tables/stores/usePlannerStore'
 import { cn } from '@/lib/utils'
 import type { Table } from '@/schemas'
@@ -529,8 +529,8 @@ export default function TablePlannerPage() {
     <div className="min-h-screen bg-celebre-bg">
       {/* Header */}
       <header className="border-b bg-white">
-        <div className="mx-auto flex max-w-[1400px] flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between md:px-6">
-          <div className="flex flex-1 items-center gap-4">
+        <div className="mx-auto flex max-w-[1400px] flex-col gap-4 p-4 md:px-6 2xl:flex-row 2xl:items-center 2xl:justify-between">
+          <div className="flex min-w-0 flex-1 items-center gap-4">
             <Link href={`/events/${eventId}`}>
               <Button
                 variant="ghost"
@@ -542,7 +542,7 @@ export default function TablePlannerPage() {
               </Button>
             </Link>
             <div className="flex-1">
-              <h1 className="font-heading text-2xl font-bold text-celebre-ink">
+              <h1 className="whitespace-nowrap font-heading text-2xl font-bold text-celebre-ink">
                 Planner de Mesas
               </h1>
               <div className="mt-2 flex flex-wrap items-center gap-4 text-sm">

@@ -27,7 +27,7 @@ function toMetadata(value: Prisma.JsonValue | null): Record<string, unknown> {
 }
 
 // GET /api/events/:id/timeline - Get aggregated timeline
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { searchParams } = new URL(request.url)
     const type = searchParams.get('type') // Filter by type
@@ -35,13 +35,13 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 
     // Get all timeline entries
     const timelineEntries = await prisma.timelineEntry.findMany({
-      where: { eventId: params.id },
+      where: { eventId: (await params).id },
       orderBy: { occurredAt: 'desc' },
     })
 
     // Get all interactions
     const interactions = await prisma.interaction.findMany({
-      where: { eventId: params.id },
+      where: { eventId: (await params).id },
       include: {
         contact: {
           select: { fullName: true, phone: true },
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     const checkins = await prisma.checkin.findMany({
       where: {
         guest: {
-          eventId: params.id,
+          eventId: (await params).id,
         },
       },
       include: {
@@ -72,7 +72,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     // Get all gift updates (status changes)
     const gifts = await prisma.giftRegistryItem.findMany({
       where: {
-        eventId: params.id,
+        eventId: (await params).id,
       },
       include: {
         buyerContact: {
@@ -84,7 +84,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 
     // Get task updates
     const tasks = await prisma.task.findMany({
-      where: { eventId: params.id },
+      where: { eventId: (await params).id },
       orderBy: { updatedAt: 'desc' },
     })
 
@@ -152,7 +152,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
         title: `Presente: ${gift.title}`,
         description: `Status: ${gift.status} - ${gift.status === 'comprado' ? 'Presente comprado' : gift.status === 'reservado' ? 'Reservado' : 'Disponível'}`,
         contactName: gift.buyerContact?.fullName || 'N/A',
-        contactPhone: gift.buyerContact?.phone,
+        contactPhone: gift.buyerContact?.phone ?? null,
         occurredAt: gift.createdAt,
         metadata: {
           title: gift.title,

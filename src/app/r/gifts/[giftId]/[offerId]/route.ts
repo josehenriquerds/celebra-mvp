@@ -3,15 +3,15 @@ import { recordOfferClick } from '@/server/gifts/offers'
 import { GiftScraperError } from '@/server/gifts/scraper'
 import type { NextRequest } from 'next/server'
 
-export async function GET(request: NextRequest, { params }: { params: { giftId: string; offerId: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ giftId: string; offerId: string }> }) {
   try {
     const ipHeader = request.headers.get('x-forwarded-for') ?? undefined
     const ip = ipHeader ? ipHeader.split(',')[0]?.trim() : undefined
     const userAgent = request.headers.get('user-agent') ?? undefined
 
     const redirectUrl = await recordOfferClick({
-      giftId: params.giftId,
-      offerId: params.offerId,
+      giftId: (await params).giftId,
+      offerId: (await params).offerId,
       ip,
       userAgent,
     })

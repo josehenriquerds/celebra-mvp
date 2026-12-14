@@ -15,7 +15,10 @@ export function assertCsrf(req: NextRequest) {
     req.headers.get('X-CSRF-Token') ??
     req.headers.get('x-xsrf-token')
 
-  const cookieRaw = req.cookies.get('next-auth.csrf-token')?.value
+  // Em HTTPS o NextAuth usa o prefixo __Host-
+  const cookieRaw =
+    req.cookies.get('__Host-next-auth.csrf-token')?.value ??
+    req.cookies.get('next-auth.csrf-token')?.value
   const cookieToken = cookieRaw ? cookieRaw.split('|')[0] : undefined
 
   if (!headerToken || !cookieToken || headerToken !== cookieToken) {

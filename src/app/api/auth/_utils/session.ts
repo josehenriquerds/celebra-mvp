@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { encode, type JWT } from 'next-auth/jwt'
-import type { Session } from 'next-auth'
 import { authOptions } from '@/auth'
 import { logger } from '@/lib/logger'
+import type { Session } from 'next-auth'
 
 const DEFAULT_MAX_AGE = authOptions.session?.maxAge ?? 30 * 24 * 60 * 60
 const sessionCookieSecureName = '__Secure-next-auth.session-token'
@@ -12,8 +12,8 @@ export function resolveSessionCookieName(req: NextRequest) {
   if (req.cookies.get(sessionCookieSecureName)) return sessionCookieSecureName
   if (req.cookies.get(sessionCookieName)) return sessionCookieName
 
-  const secureByDefault =
-    process.env.NEXTAUTH_URL?.startsWith('https://') || process.env.NODE_ENV === 'production'
+  // Mesma regra do NextAuth (getToken/middleware): cookie seguro só quando a URL é https
+  const secureByDefault = process.env.NEXTAUTH_URL?.startsWith('https://') ?? Boolean(process.env.VERCEL)
   return secureByDefault ? sessionCookieSecureName : sessionCookieName
 }
 

@@ -1,385 +1,523 @@
 'use client'
 
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import {
-  Home,
-  Users,
-  CheckSquare,
-  UserCog,
-  Utensils,
-  TrendingUp,
-  Settings,
-  Menu,
-  X,
-  Gift,
-  ClipboardCheck,
-  FileBarChart,
-  Clock,
-  Filter,
-  ChevronLeft,
-  ChevronRight,
-  Calendar,
-  LayoutGrid,
-} from 'lucide-react'
-import dynamic from 'next/dynamic'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { Menu, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import * as React from 'react'
+import { CommandPalette } from '@/components/navigation/CommandPalette'
 import {
-  TooltipProvider,
-} from '@/components/ui/tooltip'
+  ALL_EVENT_NAV_ITEMS,
+  EVENT_NAV,
+  EVENT_SETTINGS_ITEM,
+  MOBILE_TABS,
+  type EventNavBadgeKey,
+} from '@/components/navigation/event-nav'
+import { UserMenu } from '@/components/navigation/UserMenu'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { useEventSummary } from '@/hooks'
 import { cn } from '@/lib/utils'
-import type { SidebarNavItem } from './sidebar-item'
+import SidebarItem from './sidebar-item'
 
-type Item = SidebarNavItem & { href: string }
+const EXPANDED_WIDTH = 264
+const COLLAPSED_WIDTH = 76
+const STORAGE_KEY = 'celebre.sidebar.collapsed'
 
-const livelyGradient = 'from-[#fcb3c1] via-[#fcb3c1] to-[#fcb3c1]'
-const livelyGlow = 'shadow-[0_22px_55px_rgba(7, 7, 7, 0.25)]'
-const livelyAccent = 'bg-[#fa96cb]'
+function daysUntil(dateIso: string) {
+  const start = new Date()
+  start.setHours(0, 0, 0, 0)
+  const target = new Date(dateIso)
+  target.setHours(0, 0, 0, 0)
+  return Math.round((target.getTime() - start.getTime()) / 86_400_000)
+}
 
-const EventSwitcher = dynamic(
-  () => import('@/components/auth/EventSwitcher').then((mod) => mod.EventSwitcher),
-  {
-    loading: () => (
-      <div
-        className="h-12 w-full animate-pulse rounded-2xl bg-white/60"
-        role="status"
-        aria-label="Carregando eventos"
-      />
-    ),
-    ssr: false,
+function countdownLabel(days: number) {
+  if (days === 0) return 'É hoje!'
+  if (days === 1) return 'Amanhã'
+  if (days < 0) return 'Evento realizado'
+  return `Faltam ${days} dias`
+}
+
+function useEventNavData(eventId: string) {
+  const { data } = useEventSummary(eventId)
+  return React.useMemo(() => {
+    if (!data) return { summary: null, badges: {} as Partial<Record<EventNavBadgeKey, number>> }
+    const total = data.stats.totalGuests
+    return {
+      summary: {
+        title: data.title,
+        days: daysUntil(data.dateTime),
+        confirmed: data.rsvps.sim,
+        total,
+        rate: total > 0 ? Math.round((data.rsvps.sim / total) * 100) : 0,
+      },
+      badges: {
+        pendingRsvp: data.rsvps.pendente,
+        openTasks: Math.max(0, data.tasks.total - data.tasks.completed),
+      } as Partial<Record<EventNavBadgeKey, number>>,
+    }
+  }, [data])
+}
+
+function EventCard({
+  eventId,
+  collapsed,
+  summary,
+}: {
+  eventId: string
+  collapsed: boolean
+  summary: ReturnType<typeof useEventNavData>['summary']
+}) {
+  const reduceMotion = useReducedMotion()
+  const initial = summary?.title?.trim()[0]?.toUpperCase() ?? '•'
+
+  if (collapsed) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Link
+            href={`/events/${eventId}`}
+            className="mx-auto grid size-10 place-items-center rounded-xl bg-primary/10 text-sm font-semibold text-primary transition-transform hover:scale-105 active:scale-95"
+            aria-label={summary?.title ?? 'Evento'}
+          >
+            {initial}
+          </Link>
+        </TooltipTrigger>
+        <TooltipContent side="right" sideOffset={10}>
+          {summary ? `${summary.title} · ${countdownLabel(summary.days)}` : 'Evento'}
+        </TooltipContent>
+      </Tooltip>
+    )
   }
-)
 
-const SidebarItem = dynamic(() => import('./sidebar-item'), {
-  ssr: false,
-  loading: () => <li className="h-14 w-full animate-pulse rounded-2xl bg-white/40" />,
-})
+  return (
+    <Link
+      href={`/events/${eventId}`}
+      className="group block rounded-2xl border border-primary/10 bg-gradient-to-br from-primary/[0.07] via-background to-background p-3.5 transition-shadow hover:shadow-md"
+    >
+      {summary ? (
+        <>
+          <p className="truncate text-sm font-semibold text-foreground">{summary.title}</p>
+          <p className="mt-0.5 text-xs font-medium text-primary">{countdownLabel(summary.days)}</p>
+          <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground">
+            <span>
+              {summary.confirmed} de {summary.total} confirmados
+            </span>
+            <span className="tabular-nums">{summary.rate}%</span>
+          </div>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/[0.06]">
+            <motion.div
+              className="h-full rounded-full bg-primary"
+              initial={reduceMotion ? false : { width: 0 }}
+              animate={{ width: `${summary.rate}%` }}
+              transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            />
+          </div>
+        </>
+      ) : (
+        <div className="space-y-2" aria-hidden>
+          <div className="h-3.5 w-3/4 animate-pulse rounded bg-foreground/[0.07]" />
+          <div className="h-3 w-1/3 animate-pulse rounded bg-foreground/[0.07]" />
+          <div className="mt-3 h-1.5 animate-pulse rounded bg-foreground/[0.07]" />
+        </div>
+      )}
+    </Link>
+  )
+}
 
-const navigation: Item[] = [
-  { name: 'Visão Geral', href: '', icon: Home },
-  { name: 'Calendário', href: '/calendar', icon: Calendar },
-  { name: 'Convidados', href: '/guests', icon: Users },
-  { name: 'Tarefas', href: '/tasks', icon: CheckSquare },
-  { name: 'Fornecedores', href: '/vendors', icon: UserCog },
-  { name: 'Mesas', href: '/tables', icon: Utensils },
-  { name: 'Presentes', href: '/gifts', icon: Gift },
-  { name: 'Check-in', href: '/checkin', icon: ClipboardCheck },
-  { name: 'Gerar Cartelas', href: '/bingo', icon: LayoutGrid },
-  { name: 'Relatórios', href: '/reports', icon: TrendingUp },
-  { name: 'Exportações', href: '/exports', icon: FileBarChart },
-  { name: 'Timeline', href: '/timeline', icon: Clock },
-  { name: 'Segmentos', href: '/segments', icon: Filter },
-  { name: 'Configurações', href: '/settings', icon: Settings },
-]
+function NavSections({
+  eventId,
+  collapsed,
+  isActive,
+  badges,
+  onNavigate,
+  indicatorId,
+}: {
+  eventId: string
+  collapsed: boolean
+  isActive: (href: string) => boolean
+  badges: Partial<Record<EventNavBadgeKey, number>>
+  onNavigate?: () => void
+  indicatorId: string
+}) {
+  return (
+    <nav aria-label="Navegação do evento" className="space-y-5">
+      {EVENT_NAV.map((group) => (
+        <div key={group.label}>
+          {collapsed ? (
+            <div className="mx-auto mb-2 h-px w-6 bg-foreground/10" aria-hidden />
+          ) : (
+            <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+              {group.label}
+            </p>
+          )}
+          <ul className="space-y-0.5">
+            {group.items.map((item) => (
+              <SidebarItem
+                key={item.href}
+                item={item}
+                href={`/events/${eventId}${item.href}`}
+                active={isActive(item.href)}
+                collapsed={collapsed}
+                badge={item.badge ? badges[item.badge] : undefined}
+                onNavigate={onNavigate}
+                indicatorId={indicatorId}
+              />
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  )
+}
 
 export function EventLayoutClient({ children, eventId }: { children: React.ReactNode; eventId: string }) {
   const pathname = usePathname()
-  const prefersReducedMotion = useReducedMotion()
+  const reduceMotion = useReducedMotion()
+  const [collapsed, setCollapsed] = React.useState(false)
+  const [mobileOpen, setMobileOpen] = React.useState(false)
+  const [paletteOpen, setPaletteOpen] = React.useState(false)
+  const { summary, badges } = useEventNavData(eventId)
 
-  // Drawer mobile
-  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false)
-
-  // Rail desktop
-  const [pinned, setPinned] = React.useState(false)   // fixa expandida
-  const [hovering, setHovering] = React.useState(false)
-  const [viewportWidth, setViewportWidth] = React.useState(0)
-
+  // Preferência de menu recolhido fica no navegador
   React.useEffect(() => {
-    if (typeof window === 'undefined') return
-    const handleResize = () => setViewportWidth(window.innerWidth)
-    handleResize()
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
+    setCollapsed(window.localStorage.getItem(STORAGE_KEY) === '1')
   }, [])
 
-  const isActive = React.useCallback(
-    (href: string) => {
-      const full = `/events/${eventId}${href}`
-      return href === '' ? pathname === full : pathname?.startsWith(full)
-    },
-    [pathname, eventId]
-  )
+  const toggleCollapsed = React.useCallback(() => {
+    setCollapsed((prev) => {
+      window.localStorage.setItem(STORAGE_KEY, prev ? '0' : '1')
+      return !prev
+    })
+  }, [])
 
-  // Colapsa por padrão; expande ao hover ou se "fixar"
-  const collapsed = !(pinned || hovering)
-  const expandedWidth = React.useMemo(() => {
-    if (viewportWidth >= 1536) return 320
-    if (viewportWidth >= 1280) return 292
-    if (viewportWidth >= 1024) return 272
-    return 248
-  }, [viewportWidth])
-  const collapsedWidth = React.useMemo(() => (viewportWidth >= 1536 ? 96 : 80), [viewportWidth])
-  const width = collapsed ? collapsedWidth : expandedWidth
+  // Atalhos: Ctrl/⌘+K abre a busca, Ctrl/⌘+B recolhe o menu
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey)) return
+      const key = e.key.toLowerCase()
+      if (key === 'k') {
+        e.preventDefault()
+        setPaletteOpen((open) => !open)
+      } else if (key === 'b') {
+        e.preventDefault()
+        toggleCollapsed()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [toggleCollapsed])
 
-  const layoutStyle = {
-    '--rail-width': `${width}px`,
-  } as React.CSSProperties
+  // Fecha o menu do celular ao trocar de página
+  React.useEffect(() => setMobileOpen(false), [pathname])
+
+  // Item ativo = o href mais específico que casa com a rota (ex.: Catálogo dentro de Fornecedores)
+  const activeHref = React.useMemo(() => {
+    const base = `/events/${eventId}`
+    const candidates = [...ALL_EVENT_NAV_ITEMS, EVENT_SETTINGS_ITEM]
+      .map((item) => item.href)
+      .filter((href) => {
+        const full = `${base}${href}`
+        return href === '' ? pathname === full : pathname === full || Boolean(pathname?.startsWith(`${full}/`))
+      })
+    return candidates.sort((a, b) => b.length - a.length)[0] ?? null
+  }, [pathname, eventId])
+
+  const isActive = React.useCallback((href: string) => href === activeHref, [activeHref])
+
+  const width = collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH
+  const spring = reduceMotion
+    ? { duration: 0 }
+    : { type: 'spring' as const, stiffness: 420, damping: 40, mass: 0.8 }
 
   return (
-    <TooltipProvider delayDuration={120}>
+    <TooltipProvider delayDuration={150}>
       <div
-        className={cn(
-          'min-h-dvh',
-          // Fundo sem "faixa branca"; use um tom suave pastel de base do produto
-          'bg-[hsl(var(--background))]'
-        )}
-        style={layoutStyle}
+        className="min-h-dvh bg-[hsl(var(--background))]"
+        style={{ '--rail-width': `${width}px` } as React.CSSProperties}
       >
-        {/* === SIDEBAR DESKTOP (FIXED, tela toda) === */}
-        <aside
-          className="fixed inset-y-0 left-0 z-50 hidden lg:block"
-          onMouseEnter={() => setHovering(true)}
-          onMouseLeave={() => setHovering(false)}
+        {/* ===== Sidebar desktop ===== */}
+        <motion.aside
           aria-label="Barra lateral"
+          className="fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-foreground/[0.06] bg-background/80 backdrop-blur-xl lg:flex"
+          animate={{ width }}
+          initial={false}
+          transition={spring}
         >
-          <motion.div
-            layout
-            style={{ width }}
-            transition={
-              prefersReducedMotion
-                ? { duration: 0 }
-                : { type: 'spring', stiffness: 520, damping: 28, mass: 0.9 }
-            }
+          {/* Marca + recolher */}
+          <div className={cn('flex h-16 items-center gap-2 px-4', collapsed && 'justify-center px-0')}>
+            <Link
+              href={`/events/${eventId}`}
+              className="flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="Celebre, visão geral"
+            >
+              <Image
+                src="/icons/icon-192.png"
+                alt=""
+                width={32}
+                height={32}
+                className="size-8 rounded-lg shadow-sm transition-transform duration-300 hover:-rotate-6"
+              />
+              {!collapsed && <span className="text-[15px] font-semibold tracking-tight">Celebre</span>}
+            </Link>
+            {!collapsed && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={toggleCollapsed}
+                    aria-label="Recolher menu"
+                    aria-expanded
+                    className="ml-auto grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground active:scale-95"
+                  >
+                    <PanelLeftClose className="size-4" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="right">Recolher (Ctrl+B)</TooltipContent>
+              </Tooltip>
+            )}
+          </div>
+
+          {/* Busca rápida */}
+          <div className={cn('px-3 pb-3', collapsed && 'px-0')}>
+            {collapsed ? (
+              <div className="flex flex-col items-center gap-2">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={toggleCollapsed}
+                      aria-label="Expandir menu"
+                      aria-expanded={false}
+                      className="grid size-10 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground active:scale-95"
+                    >
+                      <PanelLeftOpen className="size-[18px]" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">Expandir (Ctrl+B)</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => setPaletteOpen(true)}
+                      aria-label="Busca rápida"
+                      className="grid size-10 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground active:scale-95"
+                    >
+                      <Search className="size-[18px]" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">Busca rápida (Ctrl+K)</TooltipContent>
+                </Tooltip>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                className="flex h-9 w-full items-center gap-2 rounded-xl border border-foreground/[0.08] bg-background px-3 text-sm text-muted-foreground shadow-sm transition-all hover:border-foreground/15 hover:text-foreground active:scale-[0.99]"
+              >
+                <Search className="size-4" />
+                <span className="flex-1 text-left">Buscar…</span>
+                <kbd className="rounded border bg-muted/60 px-1.5 text-[10px] font-medium">Ctrl K</kbd>
+              </button>
+            )}
+          </div>
+
+          {/* Evento atual */}
+          <div className={cn('px-3 pb-4', collapsed && 'px-0')}>
+            <EventCard eventId={eventId} collapsed={collapsed} summary={summary} />
+          </div>
+
+          {/* Navegação */}
+          <div
             className={cn(
-              'relative mr-4 flex h-dvh flex-col overflow-hidden',
-              'rounded-r-[36px] rounded-l-none border border-white/40',
-              'bg-white/70 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/60',
-              'pb-5 pt-4',
-              livelyGlow
+              'flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 [scrollbar-width:thin]',
+              collapsed && 'px-[18px]'
             )}
           >
-            {/* Header do rail */}
-            <div className="flex items-center justify-center rounded-2xl px-1.5 pb-1 pt-1.5">
-              <AnimatePresence initial={false}>
-                {!collapsed && (
-                  <motion.div
-                    key="brand"
-                    initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -8 }}
-                    transition={{ duration: 0.18, ease: 'easeOut' }}
-                    className="flex min-w-0 flex-1 flex-col"
-                  >
-                    <h1 className="truncate text-xl font-bold text-foreground">Celebre</h1>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+            <NavSections
+              eventId={eventId}
+              collapsed={collapsed}
+              isActive={isActive}
+              badges={badges}
+              indicatorId="sidebar-active-desktop"
+            />
+          </div>
 
-              <motion.button
-                onClick={() => setPinned(!pinned)}
-                aria-pressed={pinned}
-                aria-expanded={!collapsed}
-                aria-label={pinned ? 'Retrair menu' : 'Expandir e fixar menu'}
-                className={cn(
-                  'rounded-2xl p-2 text-xs font-semibold transition-all',
-                  'border border-white/60 bg-white/80 text-[#ff4f8d]',
-                  'shadow-[0_6px_18px_rgba(15,23,42,0.08)] hover:bg-white active:scale-95'
-                )}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.96 }}
-              >
-                {collapsed ? <ChevronRight className="size-5" /> : <ChevronLeft className="size-5" />}
-              </motion.button>
-            </div>
+          {/* Rodapé */}
+          <div className={cn('space-y-1 border-t border-foreground/[0.06] p-3', collapsed && 'px-[18px]')}>
+            <ul>
+              <SidebarItem
+                item={EVENT_SETTINGS_ITEM}
+                href={`/events/${eventId}${EVENT_SETTINGS_ITEM.href}`}
+                active={isActive(EVENT_SETTINGS_ITEM.href)}
+                collapsed={collapsed}
+                indicatorId="sidebar-active-desktop"
+              />
+            </ul>
+            <UserMenu eventId={eventId} collapsed={collapsed} />
+          </div>
+        </motion.aside>
 
-            {/* Navegação */}
-            <div className="mt-4 flex-1">
-              <nav
-                aria-label="Navegação principal"
-                className="flex h-full flex-col px-1"
-              >
-                <ul className="flex flex-col gap-1">
-                  {navigation.map((item) => {
-                    const href = `/events/${eventId}${item.href}`
-                    const active = isActive(item.href)
-                  return (
-                    <SidebarItem
-                      key={item.name}
-                      item={item}
-                      href={href}
-                      active={!!active}
-                      collapsed={collapsed}
-                      gradientClass={livelyGradient}
-                      glowClass={livelyGlow}
-                    />
-                  )
-                })}
-              </ul>
-            </nav>
-            </div>
-
-            {/* Usuário */}
-            <div className="mt-3 px-1.5">
-              <motion.div
-                className={cn(
-                  'group flex cursor-pointer items-center gap-3 rounded-2xl border border-white/60 px-3.5 py-3',
-                  'bg-gradient-to-r from-white via-[#fff5fb] to-[#fff1f8]',
-                  'shadow-[0_12px_32px_rgba(15,23,42,0.08)] hover:shadow-[0_18px_40px_rgba(15,23,42,0.12)]'
-                )}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-              >
-                <div className="flex size-10 items-center justify-center rounded-2xl bg-[#ffe1ee] ring-1 ring-white/70">
-                  <span className="text-base font-bold text-[#ff4f8d]">JH</span>
-                </div>
-
-                <AnimatePresence initial={false}>
-                  {!collapsed && (
-                    <motion.div
-                      key="user-info"
-                      className="min-w-0 flex-1"
-                      initial={{ opacity: 0, x: -8 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -8 }}
-                      transition={{ duration: 0.14, ease: 'easeOut' }}
-                    >
-                      <p className="truncate text-sm font-semibold leading-none text-foreground">
-                        José Henrique
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">Organizador</p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            </div>
-          </motion.div>
-        </aside>
-
-        {/* === TOPBAR MOBILE === */}
-        <div className="sticky top-0 z-40 flex items-center gap-x-6 border-b border-border bg-background/95 px-4 py-3 shadow-elevation-1 backdrop-blur supports-[backdrop-filter]:bg-background/60 lg:hidden">
+        {/* ===== Topo no celular ===== */}
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-foreground/[0.06] bg-background/85 px-4 backdrop-blur-xl lg:hidden">
           <button
             type="button"
-            className="-m-2.5 p-2.5 text-foreground"
-            onClick={() => setMobileMenuOpen(true)}
+            onClick={() => setMobileOpen(true)}
             aria-label="Abrir menu"
+            aria-expanded={mobileOpen}
+            className="-ml-1.5 grid size-9 place-items-center rounded-lg transition-colors hover:bg-foreground/[0.05] active:scale-95"
           >
-            <Menu className="size-6" />
+            <Menu className="size-5" />
           </button>
-          <div className="flex-1 text-sm font-semibold leading-6">Celebre</div>
-        </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{summary?.title ?? 'Celebre'}</p>
+            {summary && <p className="text-[11px] text-primary">{countdownLabel(summary.days)}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Busca rápida"
+            className="grid size-9 place-items-center rounded-lg transition-colors hover:bg-foreground/[0.05] active:scale-95"
+          >
+            <Search className="size-5" />
+          </button>
+        </header>
 
-        {/* === DRAWER MOBILE === */}
+        {/* ===== Gaveta no celular ===== */}
         <AnimatePresence>
-          {mobileMenuOpen && (
+          {mobileOpen && (
             <>
               <motion.div
                 key="scrim"
-                className="fixed inset-0 z-50 bg-black/50 lg:hidden"
+                className="fixed inset-0 z-50 bg-foreground/30 backdrop-blur-xs lg:hidden"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={() => setMobileOpen(false)}
               />
               <motion.div
                 key="drawer"
-                className="fixed inset-y-0 left-0 z-50 w-full max-w-sm bg-background px-6 pb-6 pt-4 shadow-elevation-4 lg:hidden"
-                initial={{ x: -24, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                exit={{ x: -24, opacity: 0 }}
-                transition={{ type: 'spring', stiffness: 380, damping: 32 }}
                 role="dialog"
                 aria-modal="true"
                 aria-label="Menu"
+                className="fixed inset-y-0 left-0 z-50 flex w-[86vw] max-w-[320px] flex-col bg-background shadow-2xl lg:hidden"
+                initial={reduceMotion ? { opacity: 0 } : { x: '-100%' }}
+                animate={reduceMotion ? { opacity: 1 } : { x: 0 }}
+                exit={reduceMotion ? { opacity: 0 } : { x: '-100%' }}
+                transition={reduceMotion ? { duration: 0.1 } : { type: 'spring', stiffness: 420, damping: 42 }}
+                drag={reduceMotion ? false : 'x'}
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={{ left: 0.4, right: 0 }}
+                onDragEnd={(_, info) => {
+                  if (info.offset.x < -80 || info.velocity.x < -400) setMobileOpen(false)
+                }}
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-xl font-bold text-foreground">Menu</span>
+                <div className="flex h-14 items-center justify-between px-4">
+                  <span className="flex items-center gap-2.5 text-[15px] font-semibold">
+                    <Image src="/icons/icon-192.png" alt="" width={28} height={28} className="size-7 rounded-lg" />
+                    Celebre
+                  </span>
                   <button
-                    className="-m-2.5 rounded-md p-2.5"
-                    onClick={() => setMobileMenuOpen(false)}
+                    type="button"
+                    onClick={() => setMobileOpen(false)}
                     aria-label="Fechar menu"
+                    className="grid size-9 place-items-center rounded-lg transition-colors hover:bg-foreground/[0.05] active:scale-95"
                   >
-                    <X className="size-6" />
+                    <X className="size-5" />
                   </button>
                 </div>
-
-                <nav className="mt-6">
-                  <ul className="space-y-2">
-                    {navigation.map((item) => {
-                      const href = `/events/${eventId}${item.href}`
-                      const active = isActive(item.href)
-                      return (
-                        <li key={item.name}>
-                          <Link
-                            href={href}
-                            onClick={() => setMobileMenuOpen(false)}
-                            className={cn(
-                              'group flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition-all duration-150',
-                              active
-                                ? cn('bg-gradient-to-r text-white', livelyGradient, 'shadow-[0_14px_32px_rgba(255,95,143,0.35)]')
-                                : 'text-foreground/70 hover:bg-white/70 hover:text-foreground'
-                            )}
-                          >
-                            <item.icon
-                              className={cn(
-                                'size-5 transition-transform',
-                                active ? 'text-white' : 'text-[#ff4f8d] group-hover:text-[#ff2f78]'
-                              )}
-                            />
-                            {item.name}
-                          </Link>
-                        </li>
-                      )
-                    })}
+                <div className="px-3 pb-4">
+                  <EventCard eventId={eventId} collapsed={false} summary={summary} />
+                </div>
+                <div className="flex-1 overflow-y-auto px-3 pb-4">
+                  <NavSections
+                    eventId={eventId}
+                    collapsed={false}
+                    isActive={isActive}
+                    badges={badges}
+                    onNavigate={() => setMobileOpen(false)}
+                    indicatorId="sidebar-active-mobile"
+                  />
+                </div>
+                <div className="space-y-1 border-t border-foreground/[0.06] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                  <ul>
+                    <SidebarItem
+                      item={EVENT_SETTINGS_ITEM}
+                      href={`/events/${eventId}${EVENT_SETTINGS_ITEM.href}`}
+                      active={isActive(EVENT_SETTINGS_ITEM.href)}
+                      collapsed={false}
+                      onNavigate={() => setMobileOpen(false)}
+                      indicatorId="sidebar-active-mobile"
+                    />
                   </ul>
-                </nav>
+                  <UserMenu eventId={eventId} />
+                </div>
               </motion.div>
             </>
           )}
         </AnimatePresence>
 
-        {/* === CONTEÚDO === */}
-        <main
-          className={cn(
-            'transition-[padding] duration-300 ease-smooth',
-            'pl-0 lg:pl-[calc(var(--rail-width)+1rem)]'
-          )}
-        >
-          <div className="px-4 pb-20 pt-6 sm:px-6 lg:px-8 lg:pb-8">
-            <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <EventSwitcher className="w-full lg:max-w-sm" />
-            </div>
-            {children}
-          </div>
+        {/* ===== Conteúdo ===== */}
+        <main className="transition-[padding] duration-300 ease-smooth lg:pl-[var(--rail-width)]">
+          <div className="mx-auto max-w-[1440px] px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-10">{children}</div>
         </main>
 
-        {/* === BOTTOM NAV MOBILE (atalhos) === */}
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 shadow-elevation-2 backdrop-blur supports-[backdrop-filter]:bg-background/60 lg:hidden">
-          <nav className="grid grid-cols-5 px-2">
-            {navigation.slice(0, 5).map((item) => {
-              const href = `/events/${eventId}${item.href}`
+        {/* ===== Barra inferior no celular ===== */}
+        <nav
+          aria-label="Atalhos"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-foreground/[0.06] bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+        >
+          <ul className="grid grid-cols-5">
+            {MOBILE_TABS.map((item) => {
               const active = isActive(item.href)
+              const Icon = item.icon
+              const badge = item.badge ? badges[item.badge] : undefined
               return (
-                <Link
-                  key={item.name}
-                  href={href}
-                  className={cn(
-                    'group relative flex flex-col items-center gap-1 px-2 py-2.5 text-[10px] font-semibold transition-all',
-                    active ? 'text-[#ff4f8d]' : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {active && (
-                    <motion.div
-                      layoutId="mobile-indicator"
-                      className={cn(
-                        'absolute left-1/2 top-0 h-1 w-10 -translate-x-1/2 rounded-full',
-                        livelyAccent
-                      )}
-                      transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                    />
-                  )}
-                  <item.icon
+                <li key={item.href}>
+                  <Link
+                    href={`/events/${eventId}${item.href}`}
+                    aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'h-5 w-5 transition-transform text-current',
-                      active ? 'scale-110' : 'group-hover:scale-105'
+                      'relative flex flex-col items-center gap-1 py-2 text-[10px] font-medium transition-colors active:scale-95',
+                      active ? 'text-primary' : 'text-muted-foreground'
                     )}
-                  />
-                  <span className="w-full truncate text-center">{item.name.split(' ')[0]}</span>
-                </Link>
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="mobile-tab"
+                        className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary"
+                        transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 35 }}
+                      />
+                    )}
+                    <span className="relative">
+                      <Icon className="size-5" strokeWidth={active ? 2.2 : 1.9} />
+                      {typeof badge === 'number' && badge > 0 && (
+                        <span className="absolute -right-2 -top-1 min-w-4 rounded-full bg-primary px-1 text-center text-[9px] font-semibold leading-4 text-primary-foreground">
+                          {badge > 99 ? '99+' : badge}
+                        </span>
+                      )}
+                    </span>
+                    {item.name.split(' ')[0]}
+                  </Link>
+                </li>
               )
             })}
-          </nav>
-        </div>
+            <li>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                className="flex w-full flex-col items-center gap-1 py-2 text-[10px] font-medium text-muted-foreground transition-colors active:scale-95"
+              >
+                <Menu className="size-5" />
+                Mais
+              </button>
+            </li>
+          </ul>
+        </nav>
+
+        <CommandPalette eventId={eventId} open={paletteOpen} onOpenChange={setPaletteOpen} />
       </div>
     </TooltipProvider>
   )

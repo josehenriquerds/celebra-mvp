@@ -4,9 +4,9 @@ import { prisma } from '@/lib/prisma'
 export const dynamic = 'force-dynamic'
 
 // GET: Fetch all tables with seats and assignments
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const eventId = params.id
+    const eventId = (await params).id
 
     const tables = await prisma.table.findMany({
       where: { eventId },
@@ -115,9 +115,9 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 }
 
 // POST: Create a new table
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const eventId = params.id
+    const eventId = (await params).id
     const body = await request.json()
 
     const { label, capacity, zone, x, y, rotation, shape } = body

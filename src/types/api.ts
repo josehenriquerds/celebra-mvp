@@ -49,14 +49,30 @@ export interface Event {
 }
 
 export interface EventSummary {
-  totalGuests: number
-  confirmedGuests: number
-  pendingInvites: number
-  totalExpenses: number
-  completedTasks: number
-  pendingTasks: number
-  upcomingTasks: Task[]
-  recentActivity: TimelineEntry[]
+  id: string
+  title: string
+  dateTime: string
+  venueName: string
+  address: string
+  hosts: string[]
+  rsvps: { sim: number; nao: number; talvez: number; pendente: number }
+  budget: { total: number; spent: number; remaining: number; percentSpent: number }
+  progress: number
+  tasks: { total: number; completed: number }
+  nextTasks: Array<{
+    id: string
+    title: string
+    dueAt: string | null
+    status: 'aberta' | 'em_andamento' | 'concluida'
+    slaHours: number | null
+  }>
+  stats: {
+    totalGuests: number
+    confirmedGuests: number
+    vipGuests: number
+    children: number
+    vendors: number
+  }
 }
 
 export interface CreateEventDto {
@@ -111,7 +127,7 @@ export interface UpdateGuestDto extends Partial<CreateGuestDto> {
 
 export interface BulkInviteDto {
   guestIds: string[]
-  channel: 'whatsapp' | 'email' | 'sms'
+  channel: 'portal' | 'email' | 'sms'
 }
 
 // ============================================================================
@@ -217,7 +233,7 @@ export interface ThankYouNote {
   contactName?: string
   message: string
   status: 'pendente' | 'enviado' | 'visualizado'
-  sentVia?: 'whatsapp' | 'email'
+  sentVia?: 'portal' | 'email'
   sentAt?: string
   viewedAt?: string
   imageUrl?: string
@@ -419,7 +435,7 @@ export interface SegmentCriteria {
 
 export interface SendToSegmentDto {
   templateId: string
-  channel: 'whatsapp' | 'email' | 'sms'
+  channel: 'portal' | 'email' | 'sms'
 }
 
 // ============================================================================
@@ -427,7 +443,7 @@ export interface SendToSegmentDto {
 // ============================================================================
 
 export type TemplateCategory = 'rsvp' | 'confirmacao' | 'agradecimento' | 'lembrete' | 'fornecedor' | 'personalizado'
-export type TemplateChannel = 'whatsapp' | 'email' | 'sms'
+export type TemplateChannel = 'portal' | 'email' | 'sms'
 
 export interface MessageTemplate {
   id: string

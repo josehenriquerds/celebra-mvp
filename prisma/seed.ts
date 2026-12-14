@@ -15,6 +15,10 @@ function generateCircularSeats(capacity: number, radius: number) {
 }
 
 async function main() {
+  // O seed APAGA todas as tabelas antes de inserir dados de exemplo
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DESTRUCTIVE_SEED !== '1') {
+    throw new Error('Seed bloqueado em produção: ele apaga todos os dados. Use ALLOW_DESTRUCTIVE_SEED=1 só em ambientes descartáveis.')
+  }
   console.log('🌱 Starting seed...')
 
   // Clean existing data

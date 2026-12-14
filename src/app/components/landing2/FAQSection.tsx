@@ -19,9 +19,9 @@ const faqs = [
       'Não há limite! Você pode adicionar quantos convidados quiser, sem custos adicionais. Nosso sistema é escalável e suporta desde eventos pequenos até grandes celebrações.',
   },
   {
-    question: 'Como funcionam os convites pelo WhatsApp?',
+    question: 'Como funcionam os convites digitais?',
     answer:
-      'Você cria o convite na plataforma e nós enviamos automaticamente para seus convidados via WhatsApp. Eles recebem um link personalizado com todas as informações do evento e podem confirmar presença com um clique.',
+      'Você cadastra os convidados e a plataforma gera um link personalizado para cada um. É só compartilhar o link: o convidado confirma presença, vê o local, escolhe presentes e recebe o QR Code de entrada, tudo pelo navegador ou pelo app instalado no celular.',
   },
   {
     question: 'Posso personalizar o convite?',
@@ -36,7 +36,7 @@ const faqs = [
   {
     question: 'Preciso de conhecimento técnico?',
     answer:
-      'Não! Nossa plataforma foi desenhada para ser simples e intuitiva. Se você sabe usar WhatsApp, vai conseguir usar o Celebre sem problemas.',
+      'Não! Nossa plataforma foi desenhada para ser simples e intuitiva. Se você sabe usar o celular, vai conseguir usar o Celebre sem problemas.',
   },
   {
     question: 'Os dados dos meus convidados estão seguros?',

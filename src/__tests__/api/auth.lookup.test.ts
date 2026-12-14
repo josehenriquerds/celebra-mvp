@@ -1,5 +1,5 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
+import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { POST as lookupPhone } from '@/app/api/auth/lookup-phone/route'
 
 vi.mock('@/lib/prisma', () => ({

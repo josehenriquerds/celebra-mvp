@@ -18,26 +18,11 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { useToast } from '@/components/ui/use-toast'
+import { useToast , showToast } from '@/components/ui/use-toast'
 import { useCheckins, useCreateCheckin, useCheckinStats } from '@/hooks'
+import type { CheckinGuest } from '@/services/checkins'
 
-interface Guest {
-  id: string
-  contact: {
-    fullName: string
-    phone: string
-    isVip: boolean
-  }
-  rsvp: string
-  checkin: {
-    id: string
-    status: string
-    occurredAt: string
-  } | null
-  table: {
-    label: string
-  } | null
-}
+type Guest = CheckinGuest
 
 export default function CheckinPage() {
   const params = useParams()
@@ -64,7 +49,7 @@ export default function CheckinPage() {
     return guests.filter(
       (g: Guest) =>
         g.contact.fullName.toLowerCase().includes(search.toLowerCase()) ||
-        g.contact.phone.includes(search)
+        (g.contact.phone ?? '').includes(search)
     )
   }, [search, guests])
 
@@ -153,7 +138,7 @@ export default function CheckinPage() {
       setScanning(true)
     } catch (error) {
       console.error('Error starting scanner:', error)
-      alert('Erro ao iniciar câmera. Verifique as permissões.')
+      showToast({ title: 'Erro ao iniciar câmera. Verifique as permissões.', variant: 'destructive' })
     }
   }
 

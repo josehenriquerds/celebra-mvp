@@ -10,14 +10,14 @@ import {
   MessageSquare,
   Phone,
   Save,
-  Send,
+  Trash2,
   Shield,
   Star,
   Users,
   X,
 } from 'lucide-react'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -25,7 +25,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useToast } from '@/components/ui/use-toast'
-import { useGuest, useUpdateGuest, useGuestTimeline } from '@/hooks'
+import { useDeleteGuest, useGuest, useUpdateGuest, useGuestTimeline } from '@/hooks'
 import { formatDate, formatTime } from '@/lib/utils'
 
 const RSVP_COLORS = {
@@ -53,6 +53,8 @@ export default function GuestProfilePage() {
   const eventId = params.id as string
   const guestId = params.guestId as string
   const { toast } = useToast()
+  const router = useRouter()
+  const deleteMutation = useDeleteGuest(eventId)
 
   // Queries - using backend API
   const { data: guest, isLoading } = useGuest(guestId)
@@ -92,7 +94,7 @@ export default function GuestProfilePage() {
   }
 
   function getInteractionIcon(type: string) {
-    if (type === 'whatsapp_message') return MessageSquare
+    if (type === 'mensagem' || type === 'whatsapp_message') return MessageSquare
     if (type === 'email_sent') return Mail
     if (type === 'phone_call') return Phone
     return Clock
@@ -158,9 +160,31 @@ export default function GuestProfilePage() {
                     <Edit className="mr-2 size-4" />
                     Editar
                   </Button>
-                  <Button variant="outline" size="sm">
-                    <Send className="mr-2 size-4" />
-                    Enviar Mensagem
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="border-red-200 text-red-700 hover:bg-red-50"
+                    disabled={deleteMutation.isPending}
+                    onClick={() => {
+                      if (
+                        !window.confirm(
+                          `Remover ${guest.contact.fullName} da lista de convidados? Reservas de presente e assento serão liberados.`
+                        )
+                      )
+                        return
+                      deleteMutation.mutate(guestId, {
+                        onSuccess: () => router.push(`/events/${eventId}/guests`),
+                        onError: () =>
+                          toast({
+                            title: 'Erro',
+                            description: 'Não foi possível remover o convidado.',
+                            variant: 'destructive',
+                          }),
+                      })
+                    }}
+                  >
+                    <Trash2 className="mr-2 size-4" />
+                    {deleteMutation.isPending ? 'Removendo...' : 'Remover do evento'}
                   </Button>
                 </>
               ) : (
@@ -383,7 +407,7 @@ export default function GuestProfilePage() {
                       <div>
                         <p className="text-xs text-celebre-muted">Mesa</p>
                         <p className="text-lg font-medium">
-                          {guest.seatAssignment.seat.table.label}
+                          {guest.seatAssignment.table.label}
                         </p>
                       </div>
                     </div>
@@ -451,16 +475,16 @@ export default function GuestProfilePage() {
                       <h4 className="mb-3 font-medium">Histórico de Interações</h4>
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
-                          <span className="text-celebre-muted">Mensagens WhatsApp</span>
+                          <span className="text-celebre-muted">Mensagens</span>
                           <span className="font-medium">
-                            {guest.interactions?.filter((i) => i.type === 'whatsapp_message')
+                            {guest.interactions?.filter((i) => i.kind === 'mensagem')
                               .length || 0}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-celebre-muted">Emails</span>
                           <span className="font-medium">
-                            {guest.interactions?.filter((i) => i.type === 'email_sent').length || 0}
+                            {guest.interactions?.filter((i) => i.kind === 'email_sent').length || 0}
                           </span>
                         </div>
                         <div className="flex justify-between">
@@ -503,9 +527,9 @@ export default function GuestProfilePage() {
                           <p className="font-medium text-celebre-ink">
                             {log.action === 'opt_in' ? 'Opt-in' : 'Opt-out'}
                           </p>
-                          <p className="mt-1 text-xs text-celebre-muted">{log.context}</p>
+                          <p className="mt-1 text-xs text-celebre-muted">{log.text}</p>
                           <p className="mt-2 text-xs text-celebre-muted">
-                            {formatDate(log.occurredAt)} às {formatTime(log.occurredAt)}
+                            {formatDate(log.createdAt)} às {formatTime(log.createdAt)}
                           </p>
                         </div>
                         <Badge className="text-xs">

@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { authorizeResource } from '@/server/api-auth'
 import { addOfferToGift, getGiftOffers } from '@/server/gifts/offers'
 import { GiftScraperError, scrapeProduct } from '@/server/gifts/scraper'
 import type { NextRequest } from 'next/server'
@@ -10,10 +11,13 @@ const createOfferSchema = z.object({
   url: z.string({ required_error: 'Informe a URL da loja' }).url('URL inválida'),
 })
 
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await authorizeResource(request, 'gift', (await params).id)
+  if (denied) return denied
+
   try {
     const gift = await prisma.giftRegistryItem.findUnique({
-      where: { id: params.id },
+      where: { id: (await params).id },
       select: {
         id: true,
         title: true,
@@ -28,7 +32,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
       return NextResponse.json({ error: 'Presente não encontrado' }, { status: 404 })
     }
 
-    const offers = await getGiftOffers(params.id)
+    const offers = await getGiftOffers((await params).id)
 
     return NextResponse.json({ gift, offers })
   } catch (error) {
@@ -37,14 +41,17 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
   }
 }
 
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await authorizeResource(request, 'gift', (await params).id)
+  if (denied) return denied
+
   try {
     const body = await request.json()
     const { url } = createOfferSchema.parse(body)
 
     // validates gift exists
     const gift = await prisma.giftRegistryItem.findUnique({
-      where: { id: params.id },
+      where: { id: (await params).id },
       select: { id: true },
     })
 
@@ -53,7 +60,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     }
 
     const scraped = await scrapeProduct(url)
-    const offer = await addOfferToGift(params.id, scraped)
+    const offer = await addOfferToGift((await params).id, scraped)
 
     return NextResponse.json(offer, { status: 201 })
   } catch (error) {

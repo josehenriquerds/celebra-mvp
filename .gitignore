@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -39,3 +40,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# .NET backend (estacionado): artefatos de build, IDE e logs
+backend/**/bin/
+backend/**/obj/
+backend/.vs/
+backend/**/logs/
+*.db-shm
+*.db-wal
+
+# Fotos enviadas em desenvolvimento (UPLOAD_DIR padrão)
+/public/uploads/

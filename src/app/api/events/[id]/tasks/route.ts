@@ -2,9 +2,9 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const eventId = params.id
+    const eventId = (await params).id
 
     const tasks = await prisma.task.findMany({
       where: { eventId },
@@ -32,9 +32,9 @@ const createTaskSchema = z.object({
   relatedVendorId: z.string().optional(),
 })
 
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const eventId = params.id
+    const eventId = (await params).id
     const body: unknown = await request.json()
 
     // Validate with Zod

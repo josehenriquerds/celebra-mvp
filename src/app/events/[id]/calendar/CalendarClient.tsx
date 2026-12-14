@@ -11,6 +11,7 @@ import { Download, Calendar as CalendarIcon } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { EventCalendar, type EventActivity } from '@/components/calendar/EventCalendar'
 import { Button } from '@/components/ui/button'
+import { showToast } from '@/components/ui/use-toast'
 import type { Activity, Task } from '@/lib/schemas'
 
 interface CalendarClientProps {
@@ -138,7 +139,7 @@ export default function CalendarClient({ eventId, activities, tasks }: CalendarC
       a.click()
     } catch (error) {
       console.error('Error exporting calendar:', error)
-      alert('Erro ao exportar calendário')
+      showToast({ title: 'Erro ao exportar calendário', variant: 'destructive' })
     }
   }, [eventId])
 

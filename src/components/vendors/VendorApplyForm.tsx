@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { showToast } from '@/components/ui/use-toast'
 import {
   vendorApplySchema,
   type VendorApplyInput,
@@ -63,11 +64,11 @@ export function VendorApplyForm() {
       if (res.ok) {
         setSuccess(true)
       } else {
-        alert(result.error || 'Erro ao enviar cadastro')
+        showToast({ title: result.error || 'Erro ao enviar cadastro', variant: 'destructive' })
       }
     } catch (error) {
       console.error('Submit error:', error)
-      alert('Erro ao enviar cadastro. Tente novamente.')
+      showToast({ title: 'Erro ao enviar cadastro. Tente novamente.', variant: 'destructive' })
     } finally {
       setIsSubmitting(false)
     }
@@ -79,9 +80,10 @@ export function VendorApplyForm() {
         <div className="mb-4 text-6xl">✅</div>
         <h2 className="mb-4 text-2xl font-bold">Obrigado!</h2>
         <p className="mb-6 text-gray-600">
-          Revisaremos seu perfil em até 48h. Você receberá um e-mail/WhatsApp quando for aprovado.
+          Revisaremos seu perfil em até 48h. Enquanto isso, você já pode completar o perfil com fotos na área do
+          fornecedor.
         </p>
-        <Button onClick={() => (window.location.href = '/')}>Voltar para o início</Button>
+        <Button onClick={() => (window.location.href = '/parceiro/entrar')}>Ir para a área do fornecedor</Button>
       </Card>
     )
   }
@@ -131,6 +133,16 @@ export function VendorApplyForm() {
             <Label htmlFor="email">E-mail *</Label>
             <Input id="email" type="email" {...register('email')} />
             {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
+          </div>
+
+          <div>
+            <Label htmlFor="password">Senha da área do fornecedor</Label>
+            <Input id="password" type="password" autoComplete="new-password" {...register('password')} />
+            <p className="mt-1 text-xs text-gray-500">
+              Mínimo 8 caracteres, com uma letra maiúscula e um número. Com ela você acompanha pedidos de orçamento e
+              avaliações em /parceiro.
+            </p>
+            {errors.password && <p className="text-sm text-red-500">{errors.password.message}</p>}
           </div>
 
           <div>

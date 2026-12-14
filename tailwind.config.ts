@@ -94,15 +94,20 @@ const config: Config = {
         },
 
         // Celebre Design Tokens (via CSS vars)
+        // Mapeados para as variáveis do tema (antes apontavam para variáveis inexistentes)
         celebre: {
-          bg: 'var(--bg)',
-          surface: 'var(--surface)',
-          ink: 'var(--ink)',
-          muted: 'var(--muted)',
-          primary: 'var(--primary)',
-          success: 'var(--success)',
-          warning: 'var(--warning)',
-          danger: 'var(--danger)',
+          bg: 'hsl(var(--background))',
+          surface: 'hsl(var(--card))',
+          card: 'hsl(var(--card))',
+          ink: 'hsl(var(--foreground))',
+          muted: 'hsl(var(--muted-foreground))',
+          primary: 'hsl(var(--primary))',
+          brand: 'hsl(var(--primary))',
+          accent: 'hsl(var(--accent))',
+          'accent-2': 'hsl(18 46% 80%)',
+          success: 'hsl(152 45% 38%)',
+          warning: 'hsl(36 90% 45%)',
+          danger: 'hsl(var(--destructive))',
         },
 
         // shadcn/ui compat
@@ -162,6 +167,8 @@ const config: Config = {
         'elevation-5': '0 16px 32px rgba(0,0,0,0.1), 0 24px 48px rgba(0,0,0,0.14)',
         glass: '0 8px 32px rgba(31,38,135,0.15)',
         'glass-sm': '0 4px 16px rgba(31,38,135,0.1)',
+        celebre: '0 2px 8px rgba(42,34,31,0.06), 0 1px 2px rgba(42,34,31,0.04)',
+        'celebre-lg': '0 12px 32px rgba(42,34,31,0.10), 0 2px 6px rgba(42,34,31,0.05)',
       },
 
       // Blur

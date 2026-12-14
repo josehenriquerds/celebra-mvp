@@ -23,7 +23,7 @@ function normalizeUrls(value: string | string[]): string[] {
     .filter(Boolean)
 }
 
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const body = await request.json()
     const parsed = importSchema.parse(body)
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       return NextResponse.json({ error: 'Nenhuma URL válida informada' }, { status: 400 })
     }
 
-    const results = await importGiftLinks(params.id, urls)
+    const results = await importGiftLinks((await params).id, urls)
     const imported = results.filter((result) => result.success)
     const failed = results.filter((result) => !result.success)
 

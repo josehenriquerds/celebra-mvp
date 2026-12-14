@@ -49,7 +49,7 @@ export const ActivitySchema = z.object({
   occurredAt: z.string().datetime(),
   dueAt: z.string().datetime().nullable().optional(),
   status: z.string().optional(),
-  metadata: z.record(z.unknown()).optional().default({}),
+  metadata: z.record(z.string(), z.unknown()).optional().default({}),
 })
 
 export type Activity = z.infer<typeof ActivitySchema>
@@ -143,7 +143,7 @@ export const CalendarEntrySchema = z.object({
   description: z.string().nullable().optional(),
   contactName: z.string().optional(),
   status: z.string().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 })
 
 export type CalendarEntry = z.infer<typeof CalendarEntrySchema>

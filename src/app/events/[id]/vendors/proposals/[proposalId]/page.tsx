@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import {
   ArrowLeft,
   Check,
@@ -19,9 +18,10 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
+import { useState } from 'react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn, formatCurrency } from '@/lib/utils'
 
@@ -199,7 +199,7 @@ export default function ProposalDetailPage() {
 
       {/* Stats Banner */}
       <div className="border-b bg-gradient-to-r from-green-50 to-blue-50">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl p-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <div className="text-center">
               <p className="text-2xl font-bold text-green-600">
@@ -378,7 +378,7 @@ export default function ProposalDetailPage() {
                           <ul className="space-y-1">
                             {proposal.includes.map((item, i) => (
                               <li key={i} className="flex items-start gap-2 text-sm">
-                                <Check className="mt-0.5 size-4 flex-shrink-0 text-green-500" />
+                                <Check className="mt-0.5 size-4 shrink-0 text-green-500" />
                                 <span className="text-celebre-muted">{item}</span>
                               </li>
                             ))}

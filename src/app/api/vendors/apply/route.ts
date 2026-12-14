@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import { hashPassword } from '@/lib/auth/password'
 import { prisma } from '@/lib/prisma'
 import { vendorApplySchema } from '@/lib/validations/vendor'
 import {
@@ -6,6 +7,7 @@ import {
   normalizeInstagramHandle,
   generateWhatsAppUrl,
 } from '@/lib/vendor-utils'
+import { setPartnerSessionCookie } from '@/server/partner/auth'
 
 /**
  * POST /api/vendors/apply
@@ -21,7 +23,7 @@ export async function POST(request: NextRequest) {
     // Verificar duplicatas
     const existing = await prisma.vendorPartner.findFirst({
       where: {
-        OR: [{ email: validated.email }, { phoneE164: validated.phoneE164 }],
+        OR: [{ email: { equals: validated.email, mode: 'insensitive' } }, { phoneE164: validated.phoneE164 }],
       },
     })
 
@@ -44,7 +46,8 @@ export async function POST(request: NextRequest) {
         slug,
         companyName: validated.companyName,
         contactName: validated.contactName,
-        email: validated.email,
+        email: validated.email.toLowerCase(),
+        passwordHash: validated.password ? await hashPassword(validated.password) : null,
         phoneE164: validated.phoneE164,
         instagramHandle,
         websiteUrl: validated.websiteUrl || null,
@@ -77,13 +80,15 @@ export async function POST(request: NextRequest) {
     // TODO: Disparar webhook n8n para notificar admin
     // triggerN8nWebhook('vendor_submitted', { vendorId: vendor.id });
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       vendorId: vendor.id,
       slug: vendor.slug,
       status: vendor.status,
       message: 'Cadastro recebido! Revisaremos seu perfil em até 48h.',
     })
+    // Com senha definida, já entra na área do fornecedor
+    return validated.password ? setPartnerSessionCookie(response, vendor, request) : response
   } catch (error) {
     console.error('Vendor apply error:', error)
 

@@ -15,11 +15,14 @@
     "test:watch": "vitest",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:seed": "tsx prisma/seed.ts",
+    "db:seed": "tsx --env-file=.env prisma/seed.ts",
     "db:studio": "prisma studio",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "prepare": "husky"
+    "prepare": "husky",
+    "postinstall": "prisma generate",
+    "db:deploy": "prisma migrate deploy",
+    "ci": "npm run lint && npm run test && npm run build"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx}": [
@@ -144,5 +147,8 @@
     "tsx": "^4.19.2",
     "typescript": "^5",
     "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=20.9"
   }
 }

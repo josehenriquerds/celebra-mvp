@@ -1,61 +1,32 @@
-import crypto from 'crypto'
+import { type Prisma } from '@prisma/client'
 import { type NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { restrictionsToText } from '@/lib/restrictions'
+import { findGuestIdByToken } from '@/server/guest-portal'
+import { removeGuestFromEvent } from '@/server/guest-removal'
 
-// Helper to generate token from guestId (simple hash)
-function generateToken(guestId: string): string {
-  return crypto
-    .createHash('sha256')
-    .update(guestId + process.env.NEXTAUTH_SECRET)
-    .digest('hex')
-    .substring(0, 32)
-}
+export const dynamic = 'force-dynamic'
 
-// Helper to find guest by token
-async function findGuestByToken(token: string) {
-  // In a real implementation, you'd store tokens in DB
-  // For now, we'll search all guests and match token
-  const allGuests = await prisma.guest.findMany({
-    select: { id: true },
-  })
+type RouteContext = { params: Promise<{ token: string }> }
 
-  for (const guest of allGuests) {
-    if (generateToken(guest.id) === token) {
-      return guest.id
-    }
-  }
-
-  return null
-}
-
-// GET /api/guest-portal/:token - Get guest portal data
-export async function GET(request: NextRequest, { params }: { params: { token: string } }) {
+// GET /api/guest-portal/:token - dados do convite para o convidado
+export async function GET(_request: NextRequest, { params }: RouteContext) {
   try {
-    const guestId = await findGuestByToken(params.token)
-
+    const { token } = await params
+    const guestId = await findGuestIdByToken(token)
     if (!guestId) {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 404 })
+      return NextResponse.json({ error: 'Convite não encontrado' }, { status: 404 })
     }
 
     const guest = await prisma.guest.findUnique({
       where: { id: guestId },
       include: {
-        contact: {
-          include: {
-            household: true,
-          },
-        },
-        seatAssignments: {
-          include: {
-            seat: {
-              include: {
-                table: {
-                  select: { label: true },
-                },
-              },
-            },
-          },
-        },
+        contact: { include: { household: true } },
+        seatAssignments: { include: { seat: { include: { table: { select: { label: true } } } } } },
+        checkins: { select: { timestamp: true }, orderBy: { timestamp: 'desc' }, take: 1 },
+        giftReservations: { select: { giftId: true, reservedUntil: true } },
+        giftPurchases: { select: { giftId: true, purchasedAt: true } },
         event: {
           select: {
             id: true,
@@ -63,166 +34,214 @@ export async function GET(request: NextRequest, { params }: { params: { token: s
             dateTime: true,
             venueName: true,
             address: true,
+            hosts: true,
           },
         },
       },
     })
 
     if (!guest) {
-      return NextResponse.json({ error: 'Guest not found' }, { status: 404 })
+      return NextResponse.json({ error: 'Convite não encontrado' }, { status: 404 })
     }
 
-    // Get consent logs
-    const consentLogs = await prisma.consentLog.findMany({
-      where: { contactId: guest.contactId },
-      orderBy: { createdAt: 'desc' },
-      take: 10,
+    // Primeira abertura do link: marca o convite como "lido"
+    if (!guest.portalOpenedAt) {
+      await prisma.guest.update({
+        where: { id: guest.id },
+        data: {
+          portalOpenedAt: new Date(),
+          inviteStatus: 'lido',
+        },
+      })
+    }
+
+    const gifts = await prisma.giftRegistryItem.findMany({
+      where: { eventId: guest.eventId },
+      orderBy: [{ status: 'asc' }, { createdAt: 'asc' }],
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        link: true,
+        imageUrl: true,
+        price: true,
+        currency: true,
+        category: true,
+        status: true,
+        targetQuantity: true,
+        purchasedQuantity: true,
+        reservedQuantity: true,
+      },
     })
 
-    // Get interactions
-    const interactions = await prisma.interaction.findMany({
+    const hostMessages = await prisma.interaction.findMany({
       where: {
         eventId: guest.eventId,
         contactId: guest.contactId,
-      },
-      select: {
-        id: true,
-        kind: true,
-        occurredAt: true,
+        channel: 'web',
+        kind: 'mensagem',
+        payloadJson: { path: ['direction'], equals: 'host' },
       },
       orderBy: { occurredAt: 'desc' },
+      take: 20,
+      select: { id: true, payloadJson: true, occurredAt: true },
     })
+
+    const reservedByMe = new Set(guest.giftReservations.map((r) => r.giftId))
+    const purchasedByMe = new Set(guest.giftPurchases.map((p) => p.giftId))
+    const seat = guest.seatAssignments[0]?.seat
 
     return NextResponse.json({
       guest: {
         id: guest.id,
         rsvp: guest.rsvp,
+        rsvpAt: guest.rsvpAt,
+        rsvpMessage: guest.rsvpMessage,
         seats: guest.seats,
         children: guest.children,
-        contact: guest.contact,
-        household: guest.contact.household,
-        table: guest.seatAssignments[0]?.seat?.table
-          ? { label: guest.seatAssignments[0].seat.table.label }
-          : null,
         optOut: guest.optOut,
+        contact: {
+          fullName: guest.contact.fullName,
+          email: guest.contact.email,
+          restrictions: restrictionsToText(guest.contact.restrictionsJson),
+        },
+        household: guest.contact.household
+          ? { label: guest.contact.household.label, size: guest.contact.household.sizeCached }
+          : null,
+        table: seat?.table ? { label: seat.table.label, seat: seat.index + 1 } : null,
+        checkedInAt: guest.checkins[0]?.timestamp ?? null,
       },
       event: guest.event,
-      consentLogs,
-      interactions,
+      messages: hostMessages.map((m) => ({
+        id: m.id,
+        text: String((m.payloadJson as Record<string, unknown>).message ?? ''),
+        sentAt: m.occurredAt,
+      })),
+      gifts: gifts.map((gift) => {
+        const taken = gift.purchasedQuantity + gift.reservedQuantity
+        return {
+          ...gift,
+          reservedByMe: reservedByMe.has(gift.id),
+          purchasedByMe: purchasedByMe.has(gift.id),
+          available: gift.status === 'disponivel' && taken < gift.targetQuantity,
+        }
+      }),
     })
   } catch (error) {
     console.error('Error fetching guest portal data:', error)
-    return NextResponse.json({ error: 'Failed to fetch data' }, { status: 500 })
+    return NextResponse.json({ error: 'Não foi possível carregar o convite' }, { status: 500 })
   }
 }
 
-// PATCH /api/guest-portal/:token - Update guest RSVP
-export async function PATCH(request: NextRequest, { params }: { params: { token: string } }) {
+const rsvpSchema = z.object({
+  rsvp: z.enum(['sim', 'nao', 'talvez']).optional(),
+  seats: z.number().int().min(1).max(20).optional(),
+  children: z.number().int().min(0).max(20).optional(),
+  restrictions: z.string().max(500).optional(),
+  email: z.string().email().or(z.literal('')).optional(),
+  message: z.string().max(1000).optional(),
+})
+
+// PATCH /api/guest-portal/:token - convidado responde o RSVP / atualiza dados
+export async function PATCH(request: NextRequest, { params }: RouteContext) {
   try {
-    const guestId = await findGuestByToken(params.token)
-
+    const { token } = await params
+    const guestId = await findGuestIdByToken(token)
     if (!guestId) {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 404 })
+      return NextResponse.json({ error: 'Convite não encontrado' }, { status: 404 })
     }
 
-    const body = await request.json()
-    const { rsvp } = body
-
-    if (!rsvp || !['sim', 'nao', 'talvez'].includes(rsvp)) {
-      return NextResponse.json({ error: 'Invalid RSVP value' }, { status: 400 })
+    const parsed = rsvpSchema.safeParse(await request.json())
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 })
     }
+    const { rsvp, seats, children, restrictions, email, message } = parsed.data
+
+    const current = await prisma.guest.findUniqueOrThrow({
+      where: { id: guestId },
+      include: { contact: true },
+    })
 
     const guest = await prisma.guest.update({
       where: { id: guestId },
-      data: { rsvp },
-    })
-
-    // Create timeline entry
-    await prisma.timelineEntry.create({
       data: {
-        eventId: guest.eventId,
-        type: 'rsvp',
-        actorType: 'guest',
-        refId: guest.id,
-        occurredAt: new Date(),
+        ...(rsvp !== undefined && { rsvp, rsvpAt: new Date() }),
+        ...(seats !== undefined && { seats }),
+        ...(children !== undefined && { children }),
+        ...(message !== undefined && { rsvpMessage: message || null }),
       },
     })
 
-    return NextResponse.json({ success: true, rsvp })
+    if (restrictions !== undefined || email !== undefined) {
+      const previous = current.contact.restrictionsJson
+      const base =
+        previous && typeof previous === 'object' && !Array.isArray(previous)
+          ? (previous as Prisma.JsonObject)
+          : {}
+      await prisma.contact.update({
+        where: { id: current.contactId },
+        data: {
+          ...(restrictions !== undefined && {
+            restrictionsJson: { ...base, note: restrictions },
+          }),
+          ...(email !== undefined && { email: email || null }),
+        },
+      })
+    }
+
+    if (rsvp !== undefined && rsvp !== current.rsvp) {
+      await prisma.timelineEntry.create({
+        data: {
+          eventId: guest.eventId,
+          type: 'rsvp',
+          actorType: 'guest',
+          refId: guest.id,
+          metaJson: {
+            guestId: guest.id,
+            contactName: current.contact.fullName,
+            oldValue: current.rsvp,
+            newValue: rsvp,
+            channel: 'web',
+          },
+        },
+      })
+      await prisma.interaction.create({
+        data: {
+          eventId: guest.eventId,
+          contactId: guest.contactId,
+          channel: 'web',
+          kind: 'clique',
+          payloadJson: { action: 'rsvp', value: rsvp },
+        },
+      })
+    }
+
+    return NextResponse.json({ success: true, rsvp: guest.rsvp })
   } catch (error) {
     console.error('Error updating RSVP:', error)
-    return NextResponse.json({ error: 'Failed to update RSVP' }, { status: 500 })
+    return NextResponse.json({ error: 'Não foi possível salvar sua resposta' }, { status: 500 })
   }
 }
 
-// DELETE /api/guest-portal/:token - Delete guest data
-export async function DELETE(request: NextRequest, { params }: { params: { token: string } }) {
+// DELETE /api/guest-portal/:token - direito ao esquecimento (LGPD)
+export async function DELETE(_request: NextRequest, { params }: RouteContext) {
   try {
-    const guestId = await findGuestByToken(params.token)
-
+    const { token } = await params
+    const guestId = await findGuestIdByToken(token)
     if (!guestId) {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 404 })
+      return NextResponse.json({ error: 'Convite não encontrado' }, { status: 404 })
     }
 
-    const guest = await prisma.guest.findUnique({
+    const guest = await prisma.guest.findUniqueOrThrow({
       where: { id: guestId },
-      select: { contactId: true, eventId: true },
+      select: { id: true, contactId: true, eventId: true },
     })
 
-    if (!guest) {
-      return NextResponse.json({ error: 'Guest not found' }, { status: 404 })
-    }
-
-    // Log consent
-    await prisma.consentLog.create({
-      data: {
-        contactId: guest.contactId,
-        source: 'form',
-        action: 'opt_out',
-        text: 'Guest requested data deletion via portal',
-      },
-    })
-
-    // Delete related data
-    await prisma.seatAssignment.deleteMany({
-      where: { guest: { id: guestId } },
-    })
-
-    await prisma.checkin.deleteMany({
-      where: { guestId },
-    })
-
-    await prisma.timelineEntry.deleteMany({
-      where: { eventId: guest.eventId },
-    })
-
-    await prisma.interaction.deleteMany({
-      where: { eventId: guest.eventId, contactId: guest.contactId },
-    })
-
-    await prisma.engagementScore.deleteMany({
-      where: { eventId: guest.eventId, contactId: guest.contactId },
-    })
-
-    // Delete guest
-    await prisma.guest.delete({
-      where: { id: guestId },
-    })
-
-    // Optionally delete contact if no other guests reference it
-    const otherGuests = await prisma.guest.findFirst({
-      where: { contactId: guest.contactId },
-    })
-
-    if (!otherGuests) {
-      await prisma.contact.delete({
-        where: { id: guest.contactId },
-      })
-    }
+    await removeGuestFromEvent(guest, { requestedBy: 'guest' })
 
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('Error deleting guest data:', error)
-    return NextResponse.json({ error: 'Failed to delete data' }, { status: 500 })
+    return NextResponse.json({ error: 'Não foi possível excluir os dados' }, { status: 500 })
   }
 }

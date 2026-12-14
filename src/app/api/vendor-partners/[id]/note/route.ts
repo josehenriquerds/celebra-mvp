@@ -1,12 +1,16 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { vendorNoteSchema } from '@/lib/validations/vendor'
+import { authorizePlatformAdmin } from '@/server/api-auth'
 
 /**
  * POST /api/vendor-partners/:id/note
  * Adiciona nota interna ao vendor
  */
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await authorizePlatformAdmin(request)
+  if (denied) return denied
+
   try {
     const body = await request.json()
 
@@ -15,7 +19,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
     // Verificar se vendor existe
     const vendor = await prisma.vendorPartner.findUnique({
-      where: { id: params.id },
+      where: { id: (await params).id },
     })
 
     if (!vendor) {
@@ -25,7 +29,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     // Criar nota
     const note = await prisma.vendorNote.create({
       data: {
-        vendorId: params.id,
+        vendorId: (await params).id,
         authorUserId: validated.authorUserId,
         noteText: validated.noteText,
       },

@@ -1,23 +1,29 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import type { Prisma } from '@prisma/client'
+import { restrictionsFromText, restrictionsToText } from '@/lib/restrictions'
+import { authorizeResource } from '@/server/api-auth'
+import { removeGuestFromEvent } from '@/server/guest-removal'
+import type { Prisma, RsvpStatus } from '@prisma/client'
 
 type GuestUpdatePayload = {
-  rsvp?: Prisma.RsvpStatus
+  rsvp?: RsvpStatus
   seats?: number
   children?: number
   transportNeeded?: boolean
   optOut?: boolean
-  restrictions?: Prisma.JsonValue | null
+  restrictions?: string | null
   notes?: string | null
 }
 
 export const dynamic = 'force-dynamic'
 
 // GET: Fetch guest profile (360° view)
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await authorizeResource(request, 'guest', (await params).id)
+  if (denied) return denied
+
   try {
-    const guestId = params.id
+    const guestId = (await params).id
 
     const guest = await prisma.guest.findUnique({
       where: { id: guestId },
@@ -25,12 +31,14 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
         contact: {
           include: {
             household: true,
-            engagementScores: true,
+            // Só dados deste evento: o contato pode participar de eventos de outros anfitriões
+            engagementScores: { where: { event: { guests: { some: { id: guestId } } } } },
             consentLogs: {
               orderBy: { createdAt: 'desc' },
               take: 5,
             },
             interactions: {
+              where: { event: { guests: { some: { id: guestId } } } },
               orderBy: { occurredAt: 'desc' },
               take: 20,
             },
@@ -76,7 +84,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
         relation: guest.contact.relation,
         isVip: guest.contact.isVip,
         notes: guest.contact.notes,
-        restrictions: guest.contact.restrictionsJson,
+        restrictions: restrictionsToText(guest.contact.restrictionsJson),
       },
       household: guest.contact.household
         ? {
@@ -145,9 +153,12 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 }
 
 // PATCH: Update guest details
-export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await authorizeResource(request, 'guest', (await params).id)
+  if (denied) return denied
+
   try {
-    const guestId = params.id
+    const guestId = (await params).id
     const body = (await request.json()) as GuestUpdatePayload
 
     const { rsvp, seats, children, transportNeeded, optOut, restrictions, notes } = body
@@ -174,7 +185,9 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       await prisma.contact.update({
         where: { id: guest.contactId },
         data: {
-          ...(restrictions !== undefined && { restrictionsJson: restrictions }),
+          ...(restrictions !== undefined && {
+            restrictionsJson: restrictionsFromText(restrictions, guest.contact.restrictionsJson),
+          }),
           ...(notes !== undefined && { notes }),
         },
       })
@@ -211,5 +224,29 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   } catch (error) {
     console.error('Error updating guest:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+// DELETE: remove o convidado do evento (ação do anfitrião)
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const denied = await authorizeResource(request, 'guest', id)
+  if (denied) return denied
+
+  try {
+    const guest = await prisma.guest.findUnique({
+      where: { id },
+      select: { id: true, contactId: true, eventId: true },
+    })
+    if (!guest) {
+      return NextResponse.json({ error: 'Convidado não encontrado' }, { status: 404 })
+    }
+
+    await removeGuestFromEvent(guest, { requestedBy: 'host' })
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error('Error deleting guest:', error)
+    return NextResponse.json({ error: 'Não foi possível remover o convidado' }, { status: 500 })
   }
 }

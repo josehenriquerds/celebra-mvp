@@ -28,6 +28,14 @@ export const vendorCategories = [
 export const vendorApplySchema = z.object({
   contactName: z.string().min(3, 'Nome deve ter pelo menos 3 caracteres'),
   email: z.string().email('E-mail inválido'),
+  // Senha da área do fornecedor (opcional: sem ela, a equipe envia um link de acesso)
+  password: z
+    .string()
+    .min(8, 'A senha precisa ter pelo menos 8 caracteres')
+    .regex(/[A-Z]/, 'Inclua uma letra maiúscula')
+    .regex(/\d/, 'Inclua um número')
+    .optional()
+    .or(z.literal('')),
   companyName: z.string().min(2, 'Nome da empresa obrigatório'),
   instagramHandle: z.string().optional(),
   phoneE164: z

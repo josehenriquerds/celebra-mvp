@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  CalendarDays,
   Palette,
   Shield,
   Plug,
@@ -18,6 +19,8 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { showToast } from '@/components/ui/use-toast'
+import { EventDetailsForm } from '@/features/events/EventDetailsForm'
 
 interface Settings {
   branding: {
@@ -41,15 +44,11 @@ interface Settings {
       clientId: string | null
       refreshToken: string | null
     }
-    n8n: {
-      enabled: boolean
-      webhookUrl: string | null
-    }
   }
   notifications: {
     emailEnabled: boolean
     smsEnabled: boolean
-    whatsappEnabled: boolean
+    portalEnabled: boolean
   }
 }
 
@@ -74,7 +73,7 @@ export default function EventSettingsPage() {
     try {
       setLoading(true)
       const res = await fetch(`/api/events/${eventId}/settings`)
-      const data = await res.json()
+      const data = (await res.json()) as { settings: Settings; templates: MessageTemplates }
       setSettings(data.settings)
       setTemplates(data.templates)
     } catch (error) {
@@ -97,13 +96,12 @@ export default function EventSettingsPage() {
         body: JSON.stringify({ settings, templates }),
       })
 
-      if (res.ok) {
-        setSaved(true)
-        setTimeout(() => setSaved(false), 3000)
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 3000)
     } catch (error) {
       console.error('Error saving settings:', error)
-      alert('Erro ao salvar configurações')
+      showToast({ title: 'Erro ao salvar configurações', variant: 'destructive' })
     } finally {
       setSaving(false)
     }
@@ -141,8 +139,12 @@ export default function EventSettingsPage() {
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="templates" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
+      <Tabs defaultValue="event" className="space-y-6">
+        <TabsList className="grid h-auto w-full grid-cols-3 md:grid-cols-6">
+          <TabsTrigger value="event">
+            <CalendarDays className="mr-2 size-4" />
+            Evento
+          </TabsTrigger>
           <TabsTrigger value="templates">
             <MessageSquare className="mr-2 size-4" />
             Templates
@@ -164,6 +166,10 @@ export default function EventSettingsPage() {
             Notificações
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="event" className="space-y-4">
+          <EventDetailsForm eventId={eventId} />
+        </TabsContent>
 
         {/* Templates Tab */}
         <TabsContent value="templates" className="space-y-4">
@@ -499,50 +505,6 @@ export default function EventSettingsPage() {
                   </div>
                 )}
               </div>
-
-              {/* n8n */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label>n8n Webhook</Label>
-                    <p className="text-sm text-celebre-muted">
-                      Automação via n8n para WhatsApp e outros canais
-                    </p>
-                  </div>
-                  <Switch
-                    checked={settings.integrations.n8n.enabled}
-                    onCheckedChange={(checked) =>
-                      setSettings({
-                        ...settings,
-                        integrations: {
-                          ...settings.integrations,
-                          n8n: { ...settings.integrations.n8n, enabled: checked },
-                        },
-                      })
-                    }
-                  />
-                </div>
-                {settings.integrations.n8n.enabled && (
-                  <div className="ml-6 space-y-2">
-                    <Input
-                      placeholder="https://n8n.exemplo.com/webhook"
-                      value={settings.integrations.n8n.webhookUrl || ''}
-                      onChange={(e) =>
-                        setSettings({
-                          ...settings,
-                          integrations: {
-                            ...settings.integrations,
-                            n8n: {
-                              ...settings.integrations.n8n,
-                              webhookUrl: e.target.value || null,
-                            },
-                          },
-                        })
-                      }
-                    />
-                  </div>
-                )}
-              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -559,17 +521,17 @@ export default function EventSettingsPage() {
             <CardContent className="space-y-6">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
-                  <Label>WhatsApp</Label>
+                  <Label>Portal do convidado</Label>
                   <p className="text-sm text-celebre-muted">
-                    Enviar mensagens via WhatsApp (requer integração n8n)
+                    Convidados respondem, veem recados e escolhem presentes pelo link do convite
                   </p>
                 </div>
                 <Switch
-                  checked={settings.notifications.whatsappEnabled}
+                  checked={settings.notifications.portalEnabled ?? true}
                   onCheckedChange={(checked) =>
                     setSettings({
                       ...settings,
-                      notifications: { ...settings.notifications, whatsappEnabled: checked },
+                      notifications: { ...settings.notifications, portalEnabled: checked },
                     })
                   }
                 />

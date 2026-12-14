@@ -194,7 +194,7 @@ export function TableStage({
             >
               <div className="mb-4 size-32 rounded-full border-4 border-dashed border-gray-300" />
               <p className="text-lg font-medium">Nenhuma mesa ainda</p>
-              <p className="text-sm">Clique em "Nova Mesa" para começar</p>
+              <p className="text-sm">Clique em “Nova Mesa” para começar</p>
             </motion.div>
           )}
 
