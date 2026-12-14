@@ -109,6 +109,7 @@ export async function authorizeHost(
     roles,
     currentEventId: roles[0]?.eventId ?? null,
     phoneVerifiedAt: host.phoneVerifiedAt?.toISOString() ?? null,
+    isPlanner: host.isPlanner,
   }
 }
 
@@ -138,6 +139,7 @@ export const authOptions: AuthOptions = {
         token.roles = (user as any).roles ?? []
         token.currentEventId = (user as any).currentEventId ?? token.currentEventId
         token.phoneVerifiedAt = (user as any).phoneVerifiedAt ?? null
+        token.isPlanner = Boolean((user as any).isPlanner)
         token.accessToken = randomUUID()
       }
 
@@ -163,6 +165,7 @@ export const authOptions: AuthOptions = {
       session.roles = (token.roles as HostSessionInfo[]) ?? []
       session.phoneVerifiedAt = token.phoneVerifiedAt as string | null | undefined
       session.accessToken = token.accessToken as string | undefined
+      session.isPlanner = Boolean(token.isPlanner)
 
       return session
     },

@@ -72,14 +72,26 @@ e plano (guia my-best).
    + parceiros Celebre verificados, com "Adicionar aos meus fornecedores" e um funil comercial
    (lead → contatado → parceiro) para a equipe Celebre.
 6. **LGPD nativa**: consentimento, opt-out e direitos do titular no portal do convidado.
-7. **Permissões por evento** e papéis (OWNER/ADMIN/STAFF) prontos para equipes.
+7. **Equipe do evento** (novo): convite por link de uso único com papel (co-organizador ou equipe),
+   troca de papel e remoção; cada pessoa usa o próprio login.
+8. **Área do fornecedor** (novo): login próprio em `/parceiro`, perfil com fotos e preço, pedidos de
+   orçamento com resposta e valor, e resposta pública às avaliações.
+9. **Orçamentos e avaliações verificadas** (novo): o anfitrião pede orçamento pelo catálogo, aceita a
+   proposta (o fornecedor entra no evento como contratado) e só avalia depois da data do evento.
+10. **Páginas públicas por cidade e categoria** (novo): `/fornecedores/<cidade>/<categoria>` e `/p/<slug>`,
+    com JSON-LD, sitemap e só dados dos parceiros (nada do Google Maps é republicado).
+11. **Modo cerimonialista** (novo): `/cerimonial` com todos os eventos, indicadores, orçamentos para
+    decidir e agenda de tarefas de 30 dias; quem ativa entra direto nesse painel ao fazer login.
+12. **WhatsApp oficial opcional** (novo): convite pela Cloud API da Meta com modelo aprovado, status
+    de entrega/leitura via webhook assinado; desligado por padrão e por evento.
+13. **Permissões por evento** e papéis (OWNER/ADMIN/STAFF) checados no banco a cada chamada.
 
 **Fraquezas atuais**
 
 - Sem pagamento integrado (presentes em dinheiro hoje são confirmados manualmente; sem planos pagos).
 - Sem e-mail transacional (não há "esqueci minha senha" nem convite por e-mail).
 - Sem site público bonito do evento (o portal é individual por convidado).
-- Sem base própria de fornecedores e sem tráfego orgânico; marca desconhecida.
+- Base de fornecedores ainda pequena e páginas por cidade sem tráfego orgânico (SEO leva meses); marca desconhecida.
 - Sem app nas lojas (o PWA resolve o uso, mas pesa na percepção de alguns clientes).
 
 ## 5. Posicionamento recomendado
@@ -166,7 +178,7 @@ Detalhado em [`PRODUCAO.md`](PRODUCAO.md).
 - [ ] **Cobrança**: plano por evento e plano profissional (Mercado Pago, Asaas, Pagar.me ou Stripe).
 - [ ] **Presentes em dinheiro com Pix integrado** (QR dinâmico, conciliação automática e repasse).
 - [ ] **Site público do evento** (página do casal com história, local, agenda e RSVP aberto).
-- [ ] **Equipe do evento**: convidar co-anfitriões/cerimonialista com papel.
+- [x] **Equipe do evento**: convidar co-anfitriões/cerimonialista com papel.
 - [ ] Excluir evento e exportar todos os dados (LGPD e confiança).
 - [ ] Onboarding guiado (checklist dos primeiros passos) e modelos de evento (casamento, 15 anos).
 - [ ] Analytics de produto (PostHog ou GA4) com funil: cadastro → evento → 10 convidados → convites enviados → RSVP.
@@ -175,12 +187,16 @@ Detalhado em [`PRODUCAO.md`](PRODUCAO.md).
 
 ### Fase 2: crescimento e marketplace
 
-- [ ] Portal do fornecedor: login, editar perfil, fotos, preços, responder pedidos.
-- [ ] Pedido de orçamento do anfitrião para o fornecedor (a tela de propostas já existe sem backend completo).
-- [ ] Avaliações reais depois do evento (só de quem contratou).
-- [ ] Páginas públicas por cidade e categoria (SEO) a partir dos parceiros.
-- [ ] Modo cerimonialista: painel com todos os eventos, agenda consolidada e marca própria.
-- [ ] WhatsApp oficial (Cloud API) como canal opcional de convite e lembrete.
+- [x] Portal do fornecedor: login, editar perfil, fotos, preços, responder pedidos.
+- [x] Pedido de orçamento do anfitrião para o fornecedor, com aceite que contrata o fornecedor no evento.
+- [x] Avaliações reais depois do evento (só de quem contratou), com resposta do fornecedor e moderação.
+- [x] Páginas públicas por cidade e categoria (SEO) a partir dos parceiros.
+- [x] Modo cerimonialista: painel com todos os eventos e agenda consolidada.
+- [x] WhatsApp oficial (Cloud API) como canal opcional de convite (guia em [`WHATSAPP.md`](WHATSAPP.md)).
+- [ ] Próximos passos da Fase 2: lembrete de RSVP pelo WhatsApp, marca própria do cerimonialista
+  (logo nos convites), notificação por e-mail de novo pedido de orçamento (depende do provedor de e-mail)
+  e plano pago do fornecedor (destaque no catálogo).
+- [ ] Conteúdo para as páginas por cidade (guias "quanto custa um buffet em Vitória") e Search Console.
 - [ ] App nas lojas via TWA/Capacitor, se a pesquisa com clientes pedir.
 
 ### Métricas para acompanhar desde o primeiro dia

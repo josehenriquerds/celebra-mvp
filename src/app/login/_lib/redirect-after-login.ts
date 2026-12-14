@@ -15,6 +15,12 @@ export function redirectAfterLogin(router: AppRouterInstance, session: Session |
   const go = (path: string) => window.location.replace(path)
   const roles = session.roles ?? []
 
+  // Volta para onde a pessoa estava (ex.: convite de equipe), só caminhos internos
+  const next = new URLSearchParams(window.location.search).get('next')
+  if (next && /^\/(?!\/)/.test(next) && !next.startsWith('/login')) return go(next)
+
+  // Cerimonialista: painel com todos os eventos
+  if (session.isPlanner) return go('/cerimonial')
   // Conta nova, ainda sem evento: vai direto criar o primeiro
   if (roles.length === 0) return go('/events/new')
   if (session.currentEventId) return go(`/events/${session.currentEventId}`)

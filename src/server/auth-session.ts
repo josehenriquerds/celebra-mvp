@@ -41,6 +41,8 @@ export async function refreshSessionCookie(
   if (!token?.hostId) return response
 
   token.roles = (await loadHostRoles(token.hostId as string)) as typeof token.roles
+  const host = await prisma.host.findUnique({ where: { id: token.hostId as string }, select: { isPlanner: true } })
+  token.isPlanner = Boolean(host?.isPlanner)
   if (options.currentEventId) token.currentEventId = options.currentEventId
 
   const now = Math.floor(Date.now() / 1000)

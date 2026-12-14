@@ -75,6 +75,24 @@ export default function VendorCRMPage() {
     void fetchVendors()
   }, [fetchVendors])
 
+  const [accessLinks, setAccessLinks] = useState<Record<string, string>>({})
+
+  const generateAccessLink = async (vendorId: string) => {
+    const res = await fetch(`/api/vendor-partners/${vendorId}/access-link`, { method: 'POST' })
+    const body = (await res.json().catch(() => ({}))) as { url?: string; error?: string }
+    if (!res.ok || !body.url) {
+      showToast({ title: body.error ?? 'Erro ao gerar link', variant: 'destructive' })
+      return
+    }
+    setAccessLinks((prev) => ({ ...prev, [vendorId]: body.url! }))
+    try {
+      await navigator.clipboard.writeText(body.url)
+      showToast({ title: 'Link de acesso copiado', description: 'Válido por 7 dias. Envie ao fornecedor.' })
+    } catch {
+      showToast({ title: 'Link de acesso gerado', description: 'Copie o link abaixo e envie ao fornecedor.' })
+    }
+  }
+
   const handleStatusChange = async (
     vendorId: string,
     action: 'approve' | 'reject' | 'suspend' | 'reactivate'
@@ -252,12 +270,27 @@ export default function VendorCRMPage() {
                         </Button>
                       )}
 
+                      {(vendor.status === 'approved' || vendor.status === 'pending_review') && (
+                        <Button size="sm" variant="outline" onClick={() => generateAccessLink(vendor.id)}>
+                          🔑 Link de acesso
+                        </Button>
+                      )}
+
                       <Link href={`/dashboard/vendors/${vendor.id}`}>
                         <Button size="sm" variant="ghost" className="w-full">
                           📋 Detalhes
                         </Button>
                       </Link>
                     </div>
+                    {accessLinks[vendor.id] && (
+                      <Input
+                        readOnly
+                        aria-label="Link de acesso do fornecedor"
+                        value={accessLinks[vendor.id]}
+                        onFocus={(event) => event.currentTarget.select()}
+                        className="mt-2 text-xs"
+                      />
+                    )}
                   </div>
                 </Card>
               ))}

@@ -26,6 +26,10 @@ Situação em dezembro de 2026. Cada gate está marcado como:
 | `NEXT_PUBLIC_APP_URL` | sim em produção | Base dos links de convite enviados aos convidados. |
 | `PLATFORM_ADMIN_EMAILS` | não | E-mails com acesso à curadoria de fornecedores parceiros e do catálogo (`/dashboard/vendors`, `/dashboard/catalog`). |
 | `GOOGLE_PLACES_API_KEY` | não | Ativa a busca no Google Maps do catálogo (Places API New). Restrinja a chave à Places API, ponha cota diária e alerta de orçamento. Sem ela o catálogo mostra só os parceiros. |
+| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | não | Ligam o WhatsApp oficial (Meta Cloud API). Sem elas o convite segue só pelo link do portal. Passo a passo em [`WHATSAPP.md`](WHATSAPP.md). |
+| `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | com WhatsApp | Validam o webhook `/api/webhooks/whatsapp` (assinatura HMAC e verificação). O boot falha em produção se o token existir sem o App Secret. |
+| `WHATSAPP_INVITE_TEMPLATE`, `WHATSAPP_TEMPLATE_LANG` | não | Nome e idioma do modelo aprovado (padrão `convite_evento` / `pt_BR`). |
+| `UPLOAD_DIR` | não | Pasta das fotos enviadas por fornecedores (padrão `public/uploads`), servidas por `/uploads/<arquivo>`. Em servidor com disco persistente aponte para um volume; na Vercel troque por S3/R2. |
 
 Sem essas variáveis, o servidor de produção recusa as requisições e mostra no log qual está faltando. `SKIP_ENV_VALIDATION=1` desliga a checagem (só para diagnóstico).
 
@@ -39,7 +43,7 @@ Sem essas variáveis, o servidor de produção recusa as requisições e mostra 
 | Cabeçalhos HTTP | ✅ | `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` (câmera só no próprio domínio), HSTS, `X-Powered-By` removido. |
 | CSP (Content-Security-Policy) | ⚠️ | Não configurada. Próximo passo: CSP com nonce via middleware. |
 | Rate limit | ⚠️ | Em memória (`src/lib/rate-limit.ts`) no login/cadastro. Funciona com **uma instância**; com várias (Vercel), mover para Redis/Upstash. |
-| Uploads | ⚠️ | `POST /api/uploads` grava em `public/uploads` do disco local. Isso **não funciona em Vercel** e se perde a cada deploy. Nenhuma tela usa hoje; ao ligar, trocar por S3/R2/Vercel Blob. A extensão agora vem do tipo validado. |
+| Uploads | ⚠️ | Fotos dos fornecedores (`/api/partner/media`) e `POST /api/uploads` gravam em `UPLOAD_DIR` (padrão `public/uploads`) e são servidas por `/uploads/<arquivo>` com nome validado, `nosniff` e cache imutável. Tipo checado pelos bytes (JPG/PNG/WebP, até 5 MB). **Na Vercel o disco não persiste**: use um volume (Railway/Render/VM) ou troque `saveImage` em `src/server/uploads.ts` por S3/R2. |
 | Otimização de imagens | ⚠️ | `images.remotePatterns` aceita qualquer host (fotos de lojas na lista de presentes). Limitar aos domínios usados ou servir sem otimização para evitar abuso de banda. |
 | Segredos no repositório | ✅ | `.env` no `.gitignore`; `.env.example` sem valores reais. |
 

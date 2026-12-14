@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeftRight, ChevronsUpDown, LogOut, Plus, Settings } from 'lucide-react'
+import { ArrowLeftRight, Briefcase, ChevronsUpDown, LogOut, Plus, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { signOut, useSession } from 'next-auth/react'
 import { useState } from 'react'
@@ -75,6 +75,11 @@ export function UserMenu({ eventId, collapsed }: { eventId: string; collapsed?: 
         <DropdownMenuItem asChild className="cursor-pointer rounded-lg">
           <Link href={`/events/${eventId}/settings`}>
             <Settings className="mr-2 size-4" /> Configurações do evento
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className="cursor-pointer rounded-lg">
+          <Link href="/cerimonial">
+            <Briefcase className="mr-2 size-4" /> Todos os meus eventos
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className="cursor-pointer rounded-lg">

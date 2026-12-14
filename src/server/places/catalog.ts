@@ -24,6 +24,10 @@ export interface CatalogPartner {
   phoneE164: string
   imageUrl: string | null
   alreadyAdded: boolean
+  ratingAvg: number | null
+  ratingCount: number
+  /** Pedido de orçamento aberto deste evento para o parceiro (se houver) */
+  quoteStatus: string | null
 }
 
 export interface CatalogPlaceItem extends PlaceResult {
@@ -65,7 +69,7 @@ async function findPartners(category: CatalogCategory, city: string, eventId?: s
       categories: { hasSome: category.partnerCategories },
       ...(name ? { city: { contains: name, mode: 'insensitive' } } : {}),
     },
-    orderBy: [{ profileScore: 'desc' }, { companyName: 'asc' }],
+    orderBy: [{ ratingAvg: { sort: 'desc', nulls: 'last' } }, { profileScore: 'desc' }, { companyName: 'asc' }],
     take: 24,
     include: {
       media: { where: { type: { in: ['cover', 'logo'] } }, orderBy: { sortOrder: 'asc' }, take: 2 },
@@ -82,6 +86,14 @@ async function findPartners(category: CatalogCategory, city: string, eventId?: s
         ).map((vendor) => vendor.vendorPartnerId)
       )
     : new Set<string | null>()
+
+  const quotes = eventId
+    ? await prisma.quoteRequest.findMany({
+        where: { eventId, vendorPartnerId: { in: partners.map((partner) => partner.id) }, status: { in: ['enviado', 'respondido', 'aceito'] } },
+        select: { vendorPartnerId: true, status: true },
+      })
+    : []
+  const quoteByPartner = new Map(quotes.map((quote) => [quote.vendorPartnerId, quote.status]))
 
   return partners.map<CatalogPartner>((partner) => {
     const cover = partner.media.find((media) => media.type === 'cover') ?? partner.media[0]
@@ -100,6 +112,9 @@ async function findPartners(category: CatalogCategory, city: string, eventId?: s
       phoneE164: partner.phoneE164,
       imageUrl: cover?.url ?? null,
       alreadyAdded: added.has(partner.id),
+      ratingAvg: partner.ratingAvg,
+      ratingCount: partner.ratingCount,
+      quoteStatus: quoteByPartner.get(partner.id) ?? null,
     }
   })
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getToken } from 'next-auth/jwt'
+import { decodePartnerSession, readPartnerCookie } from '@/lib/partner-session'
 import type { NextRequest } from 'next/server'
 
 const EVENT_PAGE_REGEX = /^\/events\/([^/]+)/
@@ -12,6 +13,11 @@ const PUBLIC_API_PREFIXES = [
   '/api/vendor-partners/public',
   '/api/vendors/apply',
   '/api/health',
+  // Área do fornecedor: as rotas conferem o cookie próprio do parceiro
+  '/api/partner',
+  '/api/partner-auth',
+  // Webhooks externos validam assinatura
+  '/api/webhooks',
 ]
 
 function isPublicApi(pathname: string) {
@@ -35,6 +41,19 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next()
   }
 
+  // Área do fornecedor: sessão própria, separada da do anfitrião
+  if (pathname === '/parceiro' || pathname.startsWith('/parceiro/')) {
+    const isPublicPartnerPage = pathname === '/parceiro/entrar' || pathname.startsWith('/parceiro/acesso/')
+    if (isPublicPartnerPage) return NextResponse.next()
+    const session = await decodePartnerSession(readPartnerCookie(req.cookies))
+    if (!session) {
+      const loginUrl = new URL('/parceiro/entrar', req.url)
+      loginUrl.searchParams.set('next', pathname)
+      return NextResponse.redirect(loginUrl)
+    }
+    return NextResponse.next()
+  }
+
   const isApi = pathname.startsWith('/api/')
   if (isApi && isPublicApi(pathname)) {
     return NextResponse.next()
@@ -42,7 +61,11 @@ export async function middleware(req: NextRequest) {
 
   const matchPage = pathname.match(EVENT_PAGE_REGEX)
   const matchApi = pathname.match(EVENT_API_REGEX)
-  const isAdminPage = pathname === '/dashboard' || pathname.startsWith('/dashboard/')
+  const isAdminPage =
+    pathname === '/dashboard' ||
+    pathname.startsWith('/dashboard/') ||
+    pathname === '/cerimonial' ||
+    pathname.startsWith('/cerimonial/')
 
   if (!matchPage && !isApi && !isAdminPage) {
     return NextResponse.next()
@@ -72,7 +95,8 @@ export async function middleware(req: NextRequest) {
     ? (token.roles as Array<{ eventId: string }>).map((role) => role.eventId)
     : []
 
-  // Criação de evento e painel da plataforma: basta estar logado (as APIs do painel exigem admin)
+  // Criação de evento, painel da plataforma e do cerimonialista: basta estar logado
+  // (as APIs do painel da plataforma exigem admin)
   if (pathname === '/events/new' || isAdminPage) {
     return NextResponse.next()
   }
@@ -119,5 +143,13 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/events/:path*', '/api/:path*', '/dashboard/:path*'],
+  matcher: [
+    '/events/:path*',
+    '/api/:path*',
+    '/dashboard/:path*',
+    '/cerimonial',
+    '/cerimonial/:path*',
+    '/parceiro',
+    '/parceiro/:path*',
+  ],
 }

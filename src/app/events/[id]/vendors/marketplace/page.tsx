@@ -31,7 +31,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Stars } from '@/components/ui/stars'
 import { showToast } from '@/components/ui/use-toast'
+import { QuoteRequestDialog } from '@/features/vendors/components/QuoteRequestDialog'
 import { cn } from '@/lib/utils'
 import type { LucideIcon } from 'lucide-react'
 
@@ -55,6 +57,9 @@ interface CatalogPartner {
   phoneE164: string
   imageUrl: string | null
   alreadyAdded: boolean
+  ratingAvg: number | null
+  ratingCount: number
+  quoteStatus: string | null
 }
 
 interface CatalogPlace {
@@ -116,6 +121,7 @@ export default function VendorCatalogPage() {
   const [cityInput, setCityInput] = useState('')
   const [city, setCity] = useState('')
   const [adding, setAdding] = useState<string | null>(null)
+  const [quotePartner, setQuotePartner] = useState<{ id: string; companyName: string } | null>(null)
 
   useEffect(() => {
     if (meta.data && !city) {
@@ -315,6 +321,13 @@ export default function VendorCatalogPage() {
                       {partner.descriptionShort && (
                         <p className="line-clamp-2 text-sm text-muted-foreground">{partner.descriptionShort}</p>
                       )}
+                      {partner.ratingCount > 0 && partner.ratingAvg ? (
+                        <p className="flex items-center gap-1.5 text-sm">
+                          <Stars value={partner.ratingAvg} size="size-3.5" />
+                          <span className="font-medium">{partner.ratingAvg.toFixed(1)}</span>
+                          <span className="text-muted-foreground">({partner.ratingCount} verificadas)</span>
+                        </p>
+                      ) : null}
                       {partner.priceFromCents ? (
                         <p className="text-sm">
                           A partir de <strong>{currency.format(partner.priceFromCents / 100)}</strong>
@@ -337,7 +350,26 @@ export default function VendorCatalogPage() {
                             )
                           }
                         />
-                        <Button asChild variant="outline" size="sm">
+                        {partner.quoteStatus ? (
+                          <Button asChild variant="outline" size="sm">
+                            <Link href={`/events/${eventId}/vendors/quotes`}>
+                              {partner.quoteStatus === 'respondido'
+                                ? 'Ver orçamento'
+                                : partner.quoteStatus === 'aceito'
+                                  ? 'Orçamento aceito'
+                                  : 'Orçamento pedido'}
+                            </Link>
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setQuotePartner({ id: partner.id, companyName: partner.companyName })}
+                          >
+                            Pedir orçamento
+                          </Button>
+                        )}
+                        <Button asChild variant="ghost" size="sm">
                           <Link href={`/p/${partner.slug}`} target="_blank">
                             Ver perfil <ExternalLink className="ml-1 size-3" />
                           </Link>
@@ -439,6 +471,13 @@ export default function VendorCatalogPage() {
           )}
         </section>
       )}
+      <QuoteRequestDialog
+        eventId={eventId}
+        partner={quotePartner}
+        category={vendorCategory}
+        onClose={() => setQuotePartner(null)}
+        onSent={() => queryClient.invalidateQueries({ queryKey: ['catalog', eventId] })}
+      />
     </div>
   )
 }

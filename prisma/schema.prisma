@@ -40,6 +40,9 @@ model Event {
   engagementScores  EngagementScore[]
   checkins          Checkin[]
   hostMemberships   HostOnEvent[]
+  quoteRequests     QuoteRequest[]
+  teamInvites       EventTeamInvite[]
+  outboundMessages  OutboundMessage[]
 
   @@map("events")
 }
@@ -53,10 +56,16 @@ model Host {
   passwordHash    String?   @map("password_hash")
   phoneVerifiedAt DateTime? @map("phone_verified_at")
   lastLoginAt     DateTime? @map("last_login_at")
+  // Modo cerimonialista: painel com vários eventos e marca própria
+  isPlanner       Boolean   @default(false) @map("is_planner")
+  businessName    String?   @map("business_name")
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
-  events HostOnEvent[]
+  events        HostOnEvent[]
+  quoteRequests QuoteRequest[]
+  reviews       VendorReview[]
+  teamInvites   EventTeamInvite[] @relation("TeamInviteCreatedBy")
 
   @@index([phoneNormalized])
   @@map("hosts")
@@ -142,6 +151,7 @@ model Guest {
   giftReservations  GiftReservation[]
   giftPurchases     GiftPurchase[]
   giftContributions GiftContribution[]
+  outboundMessages  OutboundMessage[]
 
   @@unique([eventId, contactId])
   @@index([eventId])
@@ -324,6 +334,16 @@ model VendorPartner {
   consentText String?   @map("consent_text") @db.Text
   consentAt   DateTime? @map("consent_at")
 
+  // Área do fornecedor (login próprio, separado do anfitrião)
+  passwordHash         String?   @map("password_hash")
+  accessTokenHash      String?   @unique @map("access_token_hash")
+  accessTokenExpiresAt DateTime? @map("access_token_expires_at")
+  lastLoginAt          DateTime? @map("last_login_at")
+
+  // Avaliações reais (cache recalculado a cada avaliação)
+  ratingAvg   Float? @map("rating_avg")
+  ratingCount Int    @default(0) @map("rating_count")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -334,6 +354,7 @@ model VendorPartner {
   statusLog     VendorStatusLog[]
   eventVendors  Vendor[]
   catalogPlaces CatalogPlace[]
+  quoteRequests QuoteRequest[]
 
   @@index([status])
   @@index([city, state])
@@ -361,17 +382,25 @@ model VendorMedia {
 }
 
 model VendorReview {
-  id              String   @id @default(cuid())
-  vendorId        String   @map("vendor_id")
+  id              String    @id @default(cuid())
+  vendorId        String    @map("vendor_id")
   rating          Int // 1-5
-  comment         String?  @db.Text
-  authorContactId String?  @map("author_contact_id")
-  eventId         String?  @map("event_id") // Optional link to event
-  createdAt       DateTime @default(now()) @map("created_at")
+  comment         String?   @db.Text
+  authorContactId String?   @map("author_contact_id")
+  eventId         String?   @map("event_id") // Optional link to event
+  // Avaliação verificada: anfitrião que contratou o parceiro no evento
+  hostId          String?   @map("host_id")
+  authorName      String?   @map("author_name")
+  vendorReply     String?   @map("vendor_reply") @db.Text
+  vendorRepliedAt DateTime? @map("vendor_replied_at")
+  hidden          Boolean   @default(false)
+  createdAt       DateTime  @default(now()) @map("created_at")
 
   // Relations
   vendor VendorPartner @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  host   Host?         @relation(fields: [hostId], references: [id], onDelete: SetNull)
 
+  @@unique([vendorId, eventId])
   @@index([vendorId])
   @@index([rating])
   @@map("vendor_reviews")
@@ -862,4 +891,86 @@ model CatalogPlace {
   @@index([category, city])
   @@index([status])
   @@map("catalog_places")
+}
+
+enum QuoteStatus {
+  enviado
+  respondido
+  aceito
+  recusado
+  cancelado
+}
+
+/// Pedido de orçamento do anfitrião para um fornecedor parceiro.
+model QuoteRequest {
+  id              String      @id @default(cuid())
+  eventId         String      @map("event_id")
+  vendorPartnerId String      @map("vendor_partner_id")
+  hostId          String?     @map("host_id")
+  category        String
+  message         String      @db.Text
+  guestCount      Int?        @map("guest_count")
+  budgetCents     Int?        @map("budget_cents")
+  eventDate       DateTime    @map("event_date")
+  eventCity       String?     @map("event_city")
+  status          QuoteStatus @default(enviado)
+  // Resposta do fornecedor
+  replyMessage    String?     @map("reply_message") @db.Text
+  priceCents      Int?        @map("price_cents")
+  validUntil      DateTime?   @map("valid_until")
+  repliedAt       DateTime?   @map("replied_at")
+  decidedAt       DateTime?   @map("decided_at")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  event         Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  vendorPartner VendorPartner @relation(fields: [vendorPartnerId], references: [id], onDelete: Cascade)
+  host          Host?         @relation(fields: [hostId], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@index([vendorPartnerId, status])
+  @@map("quote_requests")
+}
+
+/// Convite por link para entrar na equipe de um evento (co-anfitrião, cerimonialista).
+model EventTeamInvite {
+  id               String    @id @default(cuid())
+  eventId          String    @map("event_id")
+  tokenHash        String    @unique @map("token_hash")
+  role             HostRole  @default(STAFF)
+  label            String?
+  createdByHostId  String?   @map("created_by_host_id")
+  expiresAt        DateTime  @map("expires_at")
+  acceptedAt       DateTime? @map("accepted_at")
+  acceptedByHostId String?   @map("accepted_by_host_id")
+  revokedAt        DateTime? @map("revoked_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdBy Host? @relation("TeamInviteCreatedBy", fields: [createdByHostId], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@map("event_team_invites")
+}
+
+/// Mensagens enviadas por canais externos (ex.: WhatsApp Cloud API), com status de entrega.
+model OutboundMessage {
+  id                String   @id @default(cuid())
+  eventId           String   @map("event_id")
+  guestId           String?  @map("guest_id")
+  channel           Channel
+  template          String?
+  toPhone           String   @map("to_phone")
+  providerMessageId String?  @unique @map("provider_message_id")
+  status            String   @default("queued") // queued, sent, delivered, read, failed
+  error             String?
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  event Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guest Guest? @relation(fields: [guestId], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@index([guestId])
+  @@map("outbound_messages")
 }

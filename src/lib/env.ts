@@ -14,6 +14,13 @@ const serverEnvSchema = z
     PLATFORM_ADMIN_EMAILS: z.string().optional(),
     GOOGLE_PLACES_API_KEY: z.string().optional(),
     GOOGLE_PLACES_BASE_URL: z.string().url().optional(),
+    WHATSAPP_ACCESS_TOKEN: z.string().optional(),
+    WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
+    WHATSAPP_INVITE_TEMPLATE: z.string().optional(),
+    WHATSAPP_TEMPLATE_LANG: z.string().optional(),
+    WHATSAPP_API_BASE_URL: z.string().url().optional(),
+    WHATSAPP_APP_SECRET: z.string().optional(),
+    WHATSAPP_VERIFY_TOKEN: z.string().optional(),
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   })
   .superRefine((env, ctx) => {
@@ -23,6 +30,13 @@ const serverEnvSchema = z
         code: 'custom',
         path: ['NEXTAUTH_URL'],
         message: 'Em produção NEXTAUTH_URL deve usar https://',
+      })
+    }
+    if (env.WHATSAPP_ACCESS_TOKEN && !env.WHATSAPP_APP_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['WHATSAPP_APP_SECRET'],
+        message: 'Com o WhatsApp ligado, defina WHATSAPP_APP_SECRET para validar o webhook',
       })
     }
     if (!env.NEXT_PUBLIC_APP_URL) {

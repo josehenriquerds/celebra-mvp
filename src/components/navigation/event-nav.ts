@@ -6,12 +6,15 @@ import {
   FileDown,
   Filter,
   Gift,
+  Inbox,
+  MessageCircle,
   LayoutDashboard,
   LibraryBig,
   ListChecks,
   Settings,
   Store,
   Ticket,
+  UserCog,
   Users,
   UtensilsCrossed,
   type LucideIcon,
@@ -48,6 +51,7 @@ export const EVENT_NAV: EventNavGroup[] = [
         icon: LibraryBig,
         keywords: 'buscar buffet espaco local decoracao fotografo google maps',
       },
+      { name: 'Orçamentos', href: '/vendors/quotes', icon: Inbox, keywords: 'propostas fornecedores avaliacoes' },
     ],
   },
   {
@@ -64,6 +68,13 @@ export const EVENT_NAV: EventNavGroup[] = [
     items: [
       { name: 'Check-in', href: '/checkin', icon: ClipboardCheck, keywords: 'entrada qr presença' },
       { name: 'Cartelas de bingo', href: '/bingo', icon: Ticket, keywords: 'jogo sorteio' },
+    ],
+  },
+  {
+    label: 'Equipe e comunicação',
+    items: [
+      { name: 'Equipe', href: '/team', icon: UserCog, keywords: 'cerimonialista co-organizador convidar acesso' },
+      { name: 'WhatsApp', href: '/whatsapp', icon: MessageCircle, keywords: 'convites mensagens envio oficial' },
     ],
   },
   {

@@ -14,6 +14,8 @@ declare module 'next-auth' {
     roles: HostSessionRole[]
     phoneVerifiedAt?: string | null
     accessToken?: string
+    /** Modo cerimonialista: entra direto no painel de todos os eventos */
+    isPlanner?: boolean
     user: DefaultSession['user'] & {
       id: string
       phone?: string
@@ -39,5 +41,6 @@ declare module 'next-auth/jwt' {
     currentEventId?: string | null
     phoneVerifiedAt?: string | null
     accessToken?: string
+    isPlanner?: boolean
   }
 }
