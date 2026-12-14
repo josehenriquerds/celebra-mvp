@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation'
 import * as React from 'react'
 import { CommandPalette } from '@/components/navigation/CommandPalette'
 import {
+  ALL_EVENT_NAV_ITEMS,
   EVENT_NAV,
   EVENT_SETTINGS_ITEM,
   MOBILE_TABS,
@@ -211,13 +212,19 @@ export function EventLayoutClient({ children, eventId }: { children: React.React
   // Fecha o menu do celular ao trocar de página
   React.useEffect(() => setMobileOpen(false), [pathname])
 
-  const isActive = React.useCallback(
-    (href: string) => {
-      const full = `/events/${eventId}${href}`
-      return href === '' ? pathname === full : Boolean(pathname?.startsWith(full))
-    },
-    [pathname, eventId]
-  )
+  // Item ativo = o href mais específico que casa com a rota (ex.: Catálogo dentro de Fornecedores)
+  const activeHref = React.useMemo(() => {
+    const base = `/events/${eventId}`
+    const candidates = [...ALL_EVENT_NAV_ITEMS, EVENT_SETTINGS_ITEM]
+      .map((item) => item.href)
+      .filter((href) => {
+        const full = `${base}${href}`
+        return href === '' ? pathname === full : pathname === full || Boolean(pathname?.startsWith(`${full}/`))
+      })
+    return candidates.sort((a, b) => b.length - a.length)[0] ?? null
+  }, [pathname, eventId])
+
+  const isActive = React.useCallback((href: string) => href === activeHref, [activeHref])
 
   const width = collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH
   const spring = reduceMotion
@@ -250,7 +257,7 @@ export function EventLayoutClient({ children, eventId }: { children: React.React
                 alt=""
                 width={32}
                 height={32}
-                className="size-8 rounded-lg shadow-sm transition-transform duration-300 hover:rotate-[-6deg]"
+                className="size-8 rounded-lg shadow-sm transition-transform duration-300 hover:-rotate-6"
               />
               {!collapsed && <span className="text-[15px] font-semibold tracking-tight">Celebre</span>}
             </Link>
@@ -384,7 +391,7 @@ export function EventLayoutClient({ children, eventId }: { children: React.React
             <>
               <motion.div
                 key="scrim"
-                className="fixed inset-0 z-50 bg-foreground/30 backdrop-blur-[2px] lg:hidden"
+                className="fixed inset-0 z-50 bg-foreground/30 backdrop-blur-xs lg:hidden"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}

@@ -105,7 +105,7 @@ export function CommandPalette({
           <DialogPrimitive.Portal forceMount>
             <DialogPrimitive.Overlay asChild forceMount>
               <motion.div
-                className="fixed inset-0 z-[90] bg-foreground/20 backdrop-blur-[2px]"
+                className="fixed inset-0 z-[90] bg-foreground/20 backdrop-blur-xs"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}

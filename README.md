@@ -35,12 +35,13 @@
 - **PWA:** app instalável (manifest + service worker `public/sw.js`). O convidado instala o próprio convite (abre direto no link dele) e o QR continua acessível sem internet depois de aberto uma vez. O anfitrião instala o painel (abre em `/login`).
 - **Fluxo do anfitrião pela tela:** cadastro → `/events/new` (cria o evento, quem cria vira OWNER) → adicionar convidados (um a um ou colando uma lista) → gerar convites → check-in. Dados do evento editáveis em Configurações → Evento; preferências do evento ficam em `events.settings`.
 - **Segurança:** `src/middleware.ts` exige login em todas as rotas `/api` exceto as públicas (`/api/auth`, `/api/guest-portal`, `/api/vendor-partners/public`, `/api/vendors/apply`) e confere o acesso ao evento nas rotas `/api/events/:id/*`. As rotas por recurso (`/api/guests/:id`, `/api/tables/:id`, `/api/gifts/:id`, `/api/tasks/:id`, `/api/segments/:id`, `/api/vendors/:id`...) descobrem o evento do recurso e checam o vínculo do anfitrião (`src/server/api-auth.ts`). Rotas de curadoria de fornecedores parceiros exigem e-mail em `PLATFORM_ADMIN_EMAILS`.
+- **Catálogo de fornecedores** (`/events/:id/vendors/marketplace`, item "Catálogo" no menu): busca por categoria (buffets, espaços, decoração, fotografia, doces, DJ, cerimonial; configurável em `src/server/places/categories.ts`) e cidade (sugerida a partir do endereço do evento). Mostra parceiros aprovados e resultados ao vivo da **Places API (New)** do Google, com fotos por proxy (`/api/catalog/photo`, a chave não vai ao navegador) e atribuição. "Adicionar" cria o fornecedor no evento sem duplicar. Pelos termos do Google, o banco guarda só o `place_id` (`catalog_places`) e a curadoria; a administração trabalha o funil lead → contatado → parceiro em `/dashboard/catalog`. Precisa de `GOOGLE_PLACES_API_KEY`; sem ela, aparecem só os parceiros.
 - **Contatos por anfitrião:** o telefone não é mais único no sistema; cada inclusão de convidado cria o próprio contato, então um anfitrião não vê dados que outro registrou.
 - **Teste ponta a ponta:** cadastro, criação de evento, convidados, convite, RSVP no celular, check-in manual, edição do evento e remoção de convidado foram exercitados pela interface (Playwright) sem erros de console nem respostas 4xx/5xx inesperadas.
 
 ### Produção
 
-O checklist de deploy (variáveis, banco, segurança, LGPD, observabilidade e o que ainda falta) está em [`docs/PRODUCAO.md`](docs/PRODUCAO.md). `GET /api/health` serve de health check.
+O checklist de deploy (variáveis, banco, segurança, LGPD, observabilidade e o que ainda falta) está em [`docs/PRODUCAO.md`](docs/PRODUCAO.md). `GET /api/health` serve de health check. Mercado, concorrência, modelo de receita e o roadmap até o lançamento completo estão em [`docs/ANALISE-MERCADO.md`](docs/ANALISE-MERCADO.md).
 
 ### Lacunas conhecidas
 

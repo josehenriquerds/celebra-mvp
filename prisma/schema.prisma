@@ -22,7 +22,7 @@ model Event {
   address     String
   budgetTotal Float    @default(0) @map("budget_total")
   hosts       String[] // Array of host names
-  settings    Json?    // Preferências do evento (marca, LGPD, notificações, textos)
+  settings    Json? // Preferências do evento (marca, LGPD, notificações, textos)
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
@@ -263,21 +263,27 @@ model Task {
 
 // Old event-specific vendor relationship (kept for backward compatibility)
 model Vendor {
-  id            String       @id @default(cuid())
-  eventId       String       @map("event_id")
-  name          String
-  phone         String
-  category      String // "Buffet", "Fotografia", "DJ", etc.
-  contractValue Float?       @map("contract_value")
-  status        VendorStatus @default(ativo)
-  notes         String?
-  createdAt     DateTime     @default(now()) @map("created_at")
-  updatedAt     DateTime     @updatedAt @map("updated_at")
+  id              String       @id @default(cuid())
+  eventId         String       @map("event_id")
+  name            String
+  phone           String
+  category        String // "Buffet", "Fotografia", "DJ", etc.
+  contractValue   Float?       @map("contract_value")
+  status          VendorStatus @default(ativo)
+  notes           String?
+  // Origem no catálogo (opcional): ID do Google Places ou parceiro cadastrado
+  googlePlaceId   String?      @map("google_place_id")
+  vendorPartnerId String?      @map("vendor_partner_id")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
 
   // Relations
-  event Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  tasks Task[]
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  vendorPartner VendorPartner? @relation(fields: [vendorPartnerId], references: [id], onDelete: SetNull)
+  tasks         Task[]
 
+  @@unique([eventId, googlePlaceId])
+  @@unique([eventId, vendorPartnerId])
   @@index([eventId])
   @@map("vendors")
 }
@@ -322,10 +328,12 @@ model VendorPartner {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   // Relations
-  media     VendorMedia[]
-  reviews   VendorReview[]
-  notes     VendorNote[]
-  statusLog VendorStatusLog[]
+  media         VendorMedia[]
+  reviews       VendorReview[]
+  notes         VendorNote[]
+  statusLog     VendorStatusLog[]
+  eventVendors  Vendor[]
+  catalogPlaces CatalogPlace[]
 
   @@index([status])
   @@index([city, state])
@@ -804,6 +812,13 @@ enum VendorPartnerStatus {
   suspended
 }
 
+enum CatalogPlaceStatus {
+  lead
+  contatado
+  parceiro
+  descartado
+}
+
 enum VendorMediaType {
   logo
   cover
@@ -823,4 +838,28 @@ enum HostRole {
   OWNER
   ADMIN
   STAFF
+}
+
+/// Curadoria do catálogo de fornecedores a partir do Google Places.
+/// Pelos termos do Google Maps Platform guardamos só o place_id (permitido sem prazo)
+/// e dados nossos (categoria, cidade pesquisada, status comercial, notas).
+/// Nome, endereço, nota etc. são sempre buscados ao vivo e nunca gravados.
+model CatalogPlace {
+  id              String             @id @default(cuid())
+  googlePlaceId   String             @unique @map("google_place_id")
+  category        String
+  city            String
+  status          CatalogPlaceStatus @default(lead)
+  notes           String?
+  vendorPartnerId String?            @map("vendor_partner_id")
+  firstSeenAt     DateTime           @default(now()) @map("first_seen_at")
+  lastSeenAt      DateTime           @default(now()) @map("last_seen_at")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+
+  vendorPartner VendorPartner? @relation(fields: [vendorPartnerId], references: [id], onDelete: SetNull)
+
+  @@index([category, city])
+  @@index([status])
+  @@map("catalog_places")
 }

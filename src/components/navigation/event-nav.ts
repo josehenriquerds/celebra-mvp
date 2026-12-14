@@ -7,6 +7,7 @@ import {
   Filter,
   Gift,
   LayoutDashboard,
+  LibraryBig,
   ListChecks,
   Settings,
   Store,
@@ -41,6 +42,12 @@ export const EVENT_NAV: EventNavGroup[] = [
       { name: 'Calendário', href: '/calendar', icon: CalendarDays, keywords: 'agenda datas' },
       { name: 'Tarefas', href: '/tasks', icon: ListChecks, keywords: 'checklist pendencias', badge: 'openTasks' },
       { name: 'Fornecedores', href: '/vendors', icon: Store, keywords: 'buffet contratos' },
+      {
+        name: 'Catálogo',
+        href: '/vendors/marketplace',
+        icon: LibraryBig,
+        keywords: 'buscar buffet espaco local decoracao fotografo google maps',
+      },
     ],
   },
   {

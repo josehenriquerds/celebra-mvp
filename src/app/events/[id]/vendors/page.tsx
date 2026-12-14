@@ -189,7 +189,7 @@ export default function VendorsPage() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-celebre-bg">
         <div className="text-center">
-          <div className="border-celebre-brand mx-auto mb-4 size-12 animate-spin rounded-full border-b-2"></div>
+          <div className="mx-auto mb-4 size-12 animate-spin rounded-full border-b-2 border-celebre-brand"></div>
           <p className="text-celebre-muted">Carregando fornecedores...</p>
         </div>
       </div>
@@ -199,7 +199,7 @@ export default function VendorsPage() {
   return (
     <div className="min-h-screen bg-celebre-bg">
       {/* Header */}
-      <header className="shadow-celebre border-b bg-white">
+      <header className="border-b bg-white shadow-celebre">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -215,10 +215,18 @@ export default function VendorsPage() {
                 </p>
               </div>
             </div>
-            <Button onClick={openCreateModal}>
-              <Plus className="mr-2 size-4" />
-              Novo Fornecedor
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline">
+                <Link href={`/events/${eventId}/vendors/marketplace`}>
+                  <Search className="mr-2 size-4" />
+                  Explorar catálogo
+                </Link>
+              </Button>
+              <Button onClick={openCreateModal}>
+                <Plus className="mr-2 size-4" />
+                Novo Fornecedor
+              </Button>
+            </div>
           </div>
         </div>
       </header>
@@ -254,7 +262,7 @@ export default function VendorsPage() {
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="focus:ring-celebre-brand mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2"
+                    className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-celebre-brand"
                   >
                     {CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -328,7 +336,7 @@ export default function VendorsPage() {
                   <select
                     value={formData.paymentStatus}
                     onChange={(e) => setFormData({ ...formData, paymentStatus: e.target.value })}
-                    className="focus:ring-celebre-brand mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2"
+                    className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-celebre-brand"
                   >
                     <option value="pendente">Pendente</option>
                     <option value="parcial">Parcial</option>
@@ -343,7 +351,7 @@ export default function VendorsPage() {
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     placeholder="Notas adicionais sobre o fornecedor..."
                     rows={3}
-                    className="focus:ring-celebre-brand mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2"
+                    className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-celebre-brand"
                   />
                 </div>
               </div>
@@ -368,7 +376,7 @@ export default function VendorsPage() {
           <Card>
             <CardContent className="p-6">
               <div className="flex items-center gap-3">
-                <DollarSign className="text-celebre-brand size-8" />
+                <DollarSign className="size-8 text-celebre-brand" />
                 <div>
                   <p className="text-sm text-celebre-muted">Valor Total Contratado</p>
                   <p className="text-2xl font-bold text-celebre-ink">
@@ -426,7 +434,7 @@ export default function VendorsPage() {
               <select
                 value={filterCategory}
                 onChange={(e) => setFilterCategory(e.target.value)}
-                className="focus:ring-celebre-brand rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2"
+                className="rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-celebre-brand"
               >
                 <option value="all">Todas as Categorias</option>
                 {CATEGORIES.map((cat) => (
@@ -440,7 +448,7 @@ export default function VendorsPage() {
               <select
                 value={filterPayment}
                 onChange={(e) => setFilterPayment(e.target.value)}
-                className="focus:ring-celebre-brand rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2"
+                className="rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-celebre-brand"
               >
                 <option value="all">Todos os Status</option>
                 <option value="pago">Pago</option>
@@ -474,7 +482,7 @@ export default function VendorsPage() {
                 PAYMENT_STATUS_COLORS[paymentStatusKey] ?? PAYMENT_STATUS_COLORS.pendente
 
               return (
-                <Card key={vendor.id} className="hover:shadow-celebre-lg transition-shadow">
+                <Card key={vendor.id} className="transition-shadow hover:shadow-celebre-lg">
                   <CardContent className="p-6">
                     <div className="mb-4 flex items-start justify-between">
                       <div className="flex-1">
@@ -486,7 +494,7 @@ export default function VendorsPage() {
                       <div className="flex gap-1">
                         <button
                           onClick={() => openEditModal(vendor)}
-                          className="hover:bg-celebre-accent rounded-lg p-2 transition-colors"
+                          className="rounded-lg p-2 transition-colors hover:bg-celebre-accent"
                         >
                           <Edit2 className="size-4 text-celebre-muted" />
                         </button>

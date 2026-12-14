@@ -12,6 +12,8 @@ const serverEnvSchema = z
     NEXTAUTH_URL: z.string().url('NEXTAUTH_URL deve ser a URL pública do app'),
     NEXT_PUBLIC_APP_URL: z.string().url().optional(),
     PLATFORM_ADMIN_EMAILS: z.string().optional(),
+    GOOGLE_PLACES_API_KEY: z.string().optional(),
+    GOOGLE_PLACES_BASE_URL: z.string().url().optional(),
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   })
   .superRefine((env, ctx) => {

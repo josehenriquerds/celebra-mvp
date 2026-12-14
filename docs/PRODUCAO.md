@@ -24,7 +24,8 @@ Situação em dezembro de 2026. Cada gate está marcado como:
 | `NEXTAUTH_SECRET` | sim | Mínimo 32 caracteres (`openssl rand -base64 32`). Trocar invalida todas as sessões. |
 | `NEXTAUTH_URL` | sim | URL pública com `https://`. Define cookies `__Secure-`. |
 | `NEXT_PUBLIC_APP_URL` | sim em produção | Base dos links de convite enviados aos convidados. |
-| `PLATFORM_ADMIN_EMAILS` | não | E-mails com acesso à curadoria de fornecedores parceiros. |
+| `PLATFORM_ADMIN_EMAILS` | não | E-mails com acesso à curadoria de fornecedores parceiros e do catálogo (`/dashboard/vendors`, `/dashboard/catalog`). |
+| `GOOGLE_PLACES_API_KEY` | não | Ativa a busca no Google Maps do catálogo (Places API New). Restrinja a chave à Places API, ponha cota diária e alerta de orçamento. Sem ela o catálogo mostra só os parceiros. |
 
 Sem essas variáveis, o servidor de produção recusa as requisições e mostra no log qual está faltando. `SKIP_ENV_VALIDATION=1` desliga a checagem (só para diagnóstico).
 
@@ -94,4 +95,7 @@ Sem essas variáveis, o servidor de produção recusa as requisições e mostra 
 4. Implementar "esqueci minha senha" (precisa de e-mail transacional).
 5. Ligar Sentry e o monitor de disponibilidade.
 6. Rate limit em Redis se houver mais de uma instância.
-7. Depois do lançamento: equipe do evento, excluir evento, CSP, zerar erros de tipagem.
+7. Criar a chave do Google Places com cota diária e alerta de orçamento (catálogo de fornecedores).
+8. Depois do lançamento: equipe do evento, excluir evento, CSP, zerar erros de tipagem.
+
+Roadmap de produto e negócio (cobrança, Pix, site público, marketplace): ver [`ANALISE-MERCADO.md`](ANALISE-MERCADO.md).
